@@ -14,6 +14,7 @@ def _row_to_tdi(row) -> TDI:
         uploaded_by=row["uploaded_by"],
         uploaded_at=datetime.fromisoformat(row["uploaded_at"]),
         status=row["status"], notes=row["notes"],
+        link_url=row["link_url"] if "link_url" in row.keys() else None,
     )
 
 
@@ -25,6 +26,7 @@ def _tdi_to_params(tdi: TDI) -> dict:
         "uploaded_by": tdi.uploaded_by, "uploaded_at": tdi.uploaded_at.isoformat(),
         "status": tdi.status.value if hasattr(tdi.status, "value") else tdi.status,
         "notes": tdi.notes,
+        "link_url": tdi.link_url,
     }
 
 
@@ -59,9 +61,9 @@ class TDIRepository:
         db = get_db()
         p = _tdi_to_params(tdi)
         db.execute("""INSERT INTO tdi (tdi_id, tdt_id, tsi_id, file_name, file_url,
-            file_size_bytes, version, uploaded_by, uploaded_at, status, notes)
+            file_size_bytes, version, uploaded_by, uploaded_at, status, notes, link_url)
             VALUES (:tdi_id, :tdt_id, :tsi_id, :file_name, :file_url,
-                    :file_size_bytes, :version, :uploaded_by, :uploaded_at, :status, :notes)""", p)
+                    :file_size_bytes, :version, :uploaded_by, :uploaded_at, :status, :notes, :link_url)""", p)
         db.commit()
         return tdi
 

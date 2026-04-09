@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
 
@@ -9,13 +9,10 @@ const TST_L1_OPTIONS = [
   { value: 'TST-034', label: 'Contract Review (LF240)' },
 ]
 
-const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
-
 const FILTER_FIELDS: Record<string, { filter_type: string; label: string; placeholder: string; required?: boolean }[]> = {
   'TST-001': [
     { filter_type: 'PT', label: 'Product Code *', placeholder: 'vd: APB648', required: true },
     { filter_type: 'PT_NAME', label: 'Product Name *', placeholder: 'vd: Caller ID Spam Call', required: true },
-    { filter_type: 'CDT', label: 'Department (CDT)', placeholder: 'vd: HQ1, AST' },
   ],
   'TST-010': [
     { filter_type: 'PT', label: 'Product Code', placeholder: 'vd: APB648' },
@@ -32,24 +29,30 @@ const FILTER_FIELDS: Record<string, { filter_type: string; label: string; placeh
     { filter_type: 'PT', label: 'Product Code', placeholder: 'vd: APB648' },
     { filter_type: 'LE', label: 'Legal Entity', placeholder: 'vd: APERO-VN' },
     { filter_type: 'CTY', label: 'Country', placeholder: 'vd: VN, SG' },
-    { filter_type: 'CDT', label: 'Department', placeholder: 'vd: SAP, HQ1' },
     { filter_type: 'TLT', label: 'Transaction Type', placeholder: 'DOMESTIC / CROSS_BORDER' },
     { filter_type: 'TUT', label: 'Urgency', placeholder: 'NORMAL / URGENT' },
   ],
+}
+
+
+const FILTER_OPTIONS: Record<string, string[]> = {
+  PT: ['APB648', 'APB102', 'APB205', 'APB301', 'APB410', 'APB520'],
+  LE: ['APERO-VN', 'APERO-SG', 'APERO-US', 'APERO-JP'],
+  CTY: ['VN', 'SG', 'US', 'JP', 'KR', 'TH', 'ID'],
+  CDT: ['HQ1', 'AST', 'SAP', 'TDA', 'TAD', 'TAM', 'TTE'],
+  TUT: ['NORMAL', 'URGENT'],
+  TLT: ['DOMESTIC', 'CROSS_BORDER'],
 }
 
 export function CreateTaskPage() {
   const navigate = useNavigate()
   const [tstId, setTstId] = useState('')
   const [title, setTitle] = useState('')
-  const [priority, setPriority] = useState('MEDIUM')
   const [dueDate, setDueDate] = useState('')
   const [filterValues, setFilterValues] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
-  const [uploadFile, setUploadFile] = useState<File | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -69,20 +72,9 @@ export function CreateTaskPage() {
       const filters = Object.entries(filterValues)
         .filter(([, v]) => v.trim() !== '')
         .map(([filter_type, filter_code]) => ({ filter_type, filter_code: filter_code.trim() }))
-      const payload = { tst_id: tstId, title, priority, due_date: dueDate || undefined, filters }
+      const payload = { tst_id: tstId, title, priority: 'MEDIUM', due_date: dueDate || undefined, filters }
       const res = await api.post('/api/legal/task/', payload)
       const tsiId = res.data?.data?.tsi_id
-      // Upload file if selected
-      if (tsiId && uploadFile) {
-        try {
-          const formData = new FormData()
-          formData.append('file', uploadFile)
-          formData.append('tdt_id', 'TDT-001')
-          await api.post(`/api/legal/task/${tsiId}/upload-file`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          })
-        } catch { /* file upload is optional, don't block task creation */ }
-      }
       setSuccess('Task created: ' + tsiId)
       if (tsiId) setTimeout(() => navigate('/legal/tasks/' + tsiId), 1500)
     } catch (err: unknown) {
@@ -107,7 +99,17 @@ export function CreateTaskPage() {
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-1">Task Type</label>
           <select data-testid="select-tst-l1" className="w-full border rounded px-3 py-2" value={tstId}
-            onChange={(e) => { setTstId(e.target.value); setFilterValues({}) }} required>
+            onChange={(e) => {
+              const v = e.target.value; setTstId(v); setFilterValues({})
+              // Auto deadline T+1 for LF210, LF220, LF240
+              if (v === 'TST-001' || v === 'TST-010' || v === 'TST-034') {
+                const d = new Date(); d.setDate(d.getDate() + 1)
+                setDueDate(d.toISOString().split('T')[0])
+              } else if (v === 'TST-021') {
+                const d = new Date(); d.setDate(d.getDate() + 2)
+                setDueDate(d.toISOString().split('T')[0])
+              } else { setDueDate('') }
+            }} required>
             <option value="">Select Type...</option>
             {TST_L1_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -120,18 +122,16 @@ export function CreateTaskPage() {
             placeholder="vd: CopyrightReview - Caller ID App" required />
         </div>
 
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
-          <select data-testid="select-priority" className="w-full border rounded px-3 py-2"
-            value={priority} onChange={(e) => setPriority(e.target.value)}>
-            {PRIORITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-          </select>
-        </div>
+
 
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
-          <input type="date" className="w-full border rounded px-3 py-2"
-            value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <input type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            readOnly={tstId !== 'TST-034'}
+            className={"w-full border rounded px-3 py-2 " + (tstId === 'TST-034' ? '' : 'bg-gray-50 text-gray-600')} />
+          {tstId && tstId !== 'TST-034' && <p className="text-xs text-gray-400 mt-1">Auto-set based on task type</p>}
         </div>
 
         {filterFields.length > 0 && (
@@ -142,22 +142,17 @@ export function CreateTaskPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {f.label} <span className="text-gray-400">({f.filter_type})</span>
                 </label>
-                <input type="text" className={`w-full border rounded px-3 py-2 ${f.required ? 'border-blue-300' : ''}`}
+                <input type="text" list={`list-${f.filter_type}`}
+                  className={`w-full border rounded px-3 py-2 ${f.required ? 'border-blue-300 bg-blue-50' : ''}`}
                   value={filterValues[f.filter_type] || ''}
                   onChange={(e) => setFilterValues(prev => ({...prev, [f.filter_type]: e.target.value}))}
                   placeholder={f.placeholder}
                   required={f.required} />
+                <datalist id={`list-${f.filter_type}`}>
+                  {(FILTER_OPTIONS[f.filter_type] || []).map((opt: string) => <option key={opt} value={opt} />)}
+                </datalist>
               </div>
             ))}
-          </div>
-        )}
-
-        {tstId && (
-          <div className="mb-4 border-t pt-4">
-            <h3 className="text-sm font-semibold text-gray-600 mb-3">Upload tài liệu</h3>
-            <input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.csv" className="text-sm"
-              onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
-            {uploadFile && <p className="text-xs text-green-600 mt-1">✓ {uploadFile.name}</p>}
           </div>
         )}
 

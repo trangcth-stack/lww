@@ -31,6 +31,7 @@ interface Document {
   tsi_id?: string
   file_name: string
   file_url?: string
+  link_url?: string
   version?: number
   uploaded_by?: string
   uploaded_at?: string
@@ -112,20 +113,15 @@ function resolveFileUrl(url: string | undefined, forDownload = false): string {
   return url
 }
 
-async function downloadFile(url: string, filename: string): Promise<void> {
-  // Append ?dl=1 if not already present to force attachment disposition
+function downloadFile(url: string, filename: string): void {
   const dlUrl = url.includes('?dl=') ? url : url + '?dl=1'
-  try {
-    const res = await fetch(dlUrl)
-    const blob = await res.blob()
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = filename
-    a.click()
-    URL.revokeObjectURL(a.href)
-  } catch {
-    window.open(url, '_blank')
-  }
+  const a = document.createElement('a')
+  a.href = dlUrl
+  a.download = filename
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
 }
 
 const ACCEPTED_FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.png,.jpg,.csv'
@@ -178,6 +174,7 @@ export function TaskDetailPage() {
   const [showUpload, setShowUpload] = useState(false)
   const [uploadFileName, setUploadFileName] = useState('')
   const [uploadFileUrl, setUploadFileUrl] = useState('')
+  const [uploadLinkUrl, setUploadLinkUrl] = useState('')
   const [actionMsg, setActionMsg] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [aiReviewingId, setAiReviewingId] = useState<string | null>(null)
@@ -188,6 +185,10 @@ export function TaskDetailPage() {
   const [lf240Meta, setLf240Meta] = useState<Record<string, string>>({})
   const [savingMeta, setSavingMeta] = useState(false)
   const [isEditingMeta, setIsEditingMeta] = useState(false)
+  const [sendingNotify, setSendingNotify] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
+  const [showSendBackModal, setShowSendBackModal] = useState(false)
+  const [sendBackNote, setSendBackNote] = useState('')
   const [assignableEmps, setAssignableEmps] = useState<{emp_code: string; emp_name: string}[]>([])
   const [reassigning, setReassigning] = useState(false)
 
@@ -228,10 +229,10 @@ export function TaskDetailPage() {
       } catch { setIsEditingMeta(true) /* no metadata yet */ }
       // Load assignable employees for reassignment
       try {
-        const empRes = await api.get('/api/legal/emp/')
+        const empRes = await api.get('/api/legal/emp/assignable')
         const empData = empRes.data?.data || empRes.data
         if (Array.isArray(empData)) {
-          setAssignableEmps(empData.map((e: any) => ({ emp_code: e.emp_code, emp_name: e.emp_name })))
+          setAssignableEmps(empData.map((e: any) => ({ emp_code: e.emp_name, emp_name: e.display || e.emp_name })))
         }
       } catch { /* emp list might not be available */ }
     } catch (err: unknown) {
@@ -261,6 +262,10 @@ export function TaskDetailPage() {
   const handleInlineAction = async (node: ProgressNode) => {
     const state = reviewState[node.tsi_id]
     if (!state?.action) return
+    if (state.action === 'REJECTED' && !state.comment?.trim()) {
+      setActionMsg('Comment is required when rejecting a step')
+      return
+    }
     setSavingId(node.tsi_id)
     setActionMsg(null)
     try {
@@ -271,7 +276,9 @@ export function TaskDetailPage() {
       }
       setActionMsg(`Step ${node.tst_name} ${state.action.toLowerCase()} successfully`)
       setReviewState((prev) => { const copy = { ...prev }; delete copy[node.tsi_id]; return copy })
-      await fetchTask()
+      const _scrollY = window.scrollY
+    await fetchTask()
+    requestAnimationFrame(() => window.scrollTo(0, _scrollY))
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'response' in err) {
         const axErr = err as { response?: { data?: { message?: string } } }
@@ -288,7 +295,9 @@ export function TaskDetailPage() {
       await api.post(`/api/legal/task/${activeL3.tsi_id}/approve`)
       setActionMsg('Step submitted to review')
       try { await api.post(`/api/legal/task/${activeL3.tsi_id}/ai-review`) } catch { /* optional */ }
+      const _sy1 = window.scrollY
       await fetchTask()
+      requestAnimationFrame(() => window.scrollTo(0, _sy1))
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'response' in err) {
         const axErr = err as { response?: { data?: { message?: string } } }
@@ -305,7 +314,9 @@ export function TaskDetailPage() {
       await api.post(`/api/legal/task/${activeL3.tsi_id}/approve`)
       setActionMsg('Step re-submitted')
       try { await api.post(`/api/legal/task/${activeL3.tsi_id}/ai-review`) } catch { /* optional */ }
+      const _sy2 = window.scrollY
       await fetchTask()
+      requestAnimationFrame(() => window.scrollTo(0, _sy2))
     } catch (err: unknown) {
       if (err && typeof err === 'object' && 'response' in err) {
         const axErr = err as { response?: { data?: { message?: string } } }
@@ -314,7 +325,33 @@ export function TaskDetailPage() {
     } finally { setActionLoading(false) }
   }
 
-  const handleUpload = async () => {
+  const handleSendBack = async () => {
+    if (!task) return
+    setShowSendBackModal(false)
+    setSendingNotify(true); setActionMsg(null)
+    try {
+      const rej: {name: string; comment: string}[] = []
+      for (const l1 of (task.progress || []))
+        for (const l2 of (l1.children || []))
+          for (const l3 of (l2.children || []))
+            if (l3.status === 'REJECTED') rej.push({ name: l3.tst_name, comment: l3.comment || 'Rejected' })
+      await api.post(`/api/legal/task/${task.tsi?.tsi_id}/send-back`, { tsi_id: task.tsi?.tsi_id, rejected_steps: rej })
+      setActionMsg('Feedback sent to submitter')
+    } catch { setActionMsg('Error sending feedback') }
+    finally { setSendingNotify(false) }
+  }
+
+  const handleNotifyReviewer = async () => {
+    if (!task) return
+    setSendingNotify(true); setActionMsg(null)
+    try {
+      await api.post(`/api/legal/task/${task.tsi?.tsi_id}/notify-reviewer`)
+      setActionMsg('Notification sent to reviewer')
+    } catch { setActionMsg('Error sending notification') }
+    finally { setSendingNotify(false) }
+  }
+
+    const handleUpload = async () => {
     if (!activeL3) return
 
     // Check if we have a real file selected or just a URL
@@ -328,12 +365,14 @@ export function TaskDetailPage() {
         const formData = new FormData()
         formData.append('file', selectedFile)
         formData.append('tdt_id', 'TDT-001')
+        if (uploadLinkUrl.trim()) formData.append('link_url', uploadLinkUrl.trim())
         await api.post(`/api/legal/task/${activeL3.tsi_id}/upload-file`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
         setActionMsg('File uploaded successfully')
         setUploadFileName('')
         setUploadFileUrl('')
+        setUploadLinkUrl('')
         setShowUpload(false)
         if (fileInputRef.current) fileInputRef.current.value = ''
         await fetchTask()
@@ -343,7 +382,7 @@ export function TaskDetailPage() {
           setActionMsg('Error: ' + (axErr.response?.data?.message || 'Upload failed'))
         } else { setActionMsg('Error: Upload failed') }
       } finally { setActionLoading(false) }
-    } else if (uploadFileUrl.trim()) {
+    } else if (uploadLinkUrl.trim() || uploadFileUrl.trim()) {
       // URL-based upload
       setActionLoading(true)
       setActionMsg(null)
@@ -351,11 +390,13 @@ export function TaskDetailPage() {
         await api.post(`/api/legal/task/${activeL3.tsi_id}/document`, {
           tdt_id: 'TDT-001',
           file_name: uploadFileName.trim() || 'document',
-          file_url: uploadFileUrl.trim(),
+          file_url: uploadFileUrl.trim() || uploadLinkUrl.trim(),
+          link_url: uploadLinkUrl.trim() || uploadFileUrl.trim(),
         })
         setActionMsg('Document link saved')
         setUploadFileName('')
         setUploadFileUrl('')
+        setUploadLinkUrl('')
         setShowUpload(false)
         await fetchTask()
       } catch (err: unknown) {
@@ -365,7 +406,7 @@ export function TaskDetailPage() {
         } else { setActionMsg('Error: Upload failed') }
       } finally { setActionLoading(false) }
     } else {
-      setActionMsg('Please select a file or enter a URL')
+      setActionMsg('Please select a file or enter a Link URL')
     }
   }
 
@@ -458,7 +499,7 @@ export function TaskDetailPage() {
   if (error || !task) return (
     <div className="p-8">
       <button className="mb-4 text-blue-600 hover:underline text-sm" onClick={() => navigate(-1)}>&larr; Back</button>
-      <div className="bg-red-50 text-red-700 p-4 rounded">{error || 'Task not found'}</div>
+      <div className="bg-blue-50 text-red-700 p-4 rounded">{error || 'Task not found'}</div>
     </div>
   )
 
@@ -478,7 +519,7 @@ export function TaskDetailPage() {
 
       {/* 3. Action message feedback */}
       {actionMsg && (
-        <div className={`p-3 rounded text-sm ${actionMsg.startsWith('Error') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
+        <div className={`p-3 rounded text-sm ${actionMsg.startsWith('Error') ? 'bg-blue-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
           {actionMsg}
           <button className="ml-3 text-xs underline" onClick={() => setActionMsg(null)}>dismiss</button>
         </div>
@@ -505,7 +546,7 @@ export function TaskDetailPage() {
                 onChange={(e) => handleReassign(e.target.value)} disabled={reassigning}>
                 <option value="">-- Select --</option>
                 {assignableEmps.map(emp => (
-                  <option key={emp.emp_code} value={emp.emp_code}>{emp.emp_name} ({emp.emp_code})</option>
+                  <option key={emp.emp_code} value={emp.emp_code}>{emp.emp_name}</option>
                 ))}
               </select>
             ) : (
@@ -528,7 +569,25 @@ export function TaskDetailPage() {
 
       {/* 5. Progress Tree */}
       <div data-testid="progress-tree-section" className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold mb-4">Progress Tree</h3>
+        <h3 className="text-lg font-semibold mb-2">Progress Tree</h3>
+        {(() => {
+          let approved=0, rejected=0, pending=0, total=0
+          for (const l1 of progress) for (const l2 of (l1.children||[])) for (const l3 of (l2.children||[])) {
+            total++
+            if (l3.status==='APPROVED'||l3.status==='COMPLETED') approved++
+            else if (l3.status==='REJECTED') rejected++
+            else pending++
+          }
+          if (total===0) return null
+          return (
+            <div className="flex gap-3 mb-4 text-xs">
+              <span className="px-2 py-1 bg-green-100 text-green-800 rounded">{approved} Approved</span>
+              <span className="px-2 py-1 bg-red-100 text-red-800 rounded">{rejected} Rejected</span>
+              <span className="px-2 py-1 bg-gray-100 text-gray-800 rounded">{pending} Pending</span>
+              <span className="text-gray-400">Total: {total} steps</span>
+            </div>
+          )
+        })()}
         {progress.map((l1) => (
           <div key={l1.tsi_id} className="mb-6">
             <div className="flex items-center gap-2 mb-2">
@@ -552,12 +611,16 @@ export function TaskDetailPage() {
                           <th className="text-left p-2" style={{width:'50%'}}>Step</th>
                           <th className="text-left p-2 w-28">Status</th>
                           <th className="text-left p-2" style={{width:'25%'}}>Comment</th>
-                          {isAdmin && <th className="text-left p-2 w-16">Action</th>}
+                          <th className="text-left p-2 w-16">Action</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(l2.children || []).map((l3, idx) => {
                           const isDone = ['APPROVED', 'COMPLETED', 'REJECTED', 'SUBMITTED'].includes(l3.status)
+                          // Bug2 fix: only editable if all previous steps in same L2 are done
+                          const prevSteps = (l2.children || []).slice(0, idx)
+                          const allPrevDone = prevSteps.every((ps: any) => ['APPROVED','COMPLETED','REJECTED','SUBMITTED'].includes(ps.status))
+                          const isEditable = !isDone && allPrevDone && isAdmin
                           const rs = reviewState[l3.tsi_id] || { action: '', comment: '' }
                           return (
                             <>
@@ -567,7 +630,7 @@ export function TaskDetailPage() {
                                 <td className="p-2">
                                   {isDone ? (
                                     <span className={`px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[l3.status] || 'bg-gray-100'}`}>{l3.status}</span>
-                                  ) : isAdmin && !isDone ? (
+                                  ) : !isDone ? (
                                     <select className="border rounded px-2 py-1 text-xs" value={rs.action}
                                       onChange={(e) => setReviewState((prev) => ({ ...prev, [l3.tsi_id]: { ...prev[l3.tsi_id], action: e.target.value, comment: prev[l3.tsi_id]?.comment || '' } }))}>
                                       <option value="">-- Select --</option>
@@ -579,14 +642,14 @@ export function TaskDetailPage() {
                                   )}
                                 </td>
                                 <td className="p-2 text-xs text-gray-600">
-                                  {isDone ? (l3.comment || '-') : isAdmin && !isDone ? (
+                                  {isDone ? (<span>{l3.comment || '-'}</span>) : isEditable ? (
                                     <input type="text" className="border rounded px-2 py-1 text-xs w-full" placeholder="Comment..."
                                       value={rs.comment} onChange={(e) => setReviewState((prev) => ({ ...prev, [l3.tsi_id]: { ...prev[l3.tsi_id], action: prev[l3.tsi_id]?.action || '', comment: e.target.value } }))} />
                                   ) : '-'}
                                 </td>
                                 {isAdmin && (
                                   <td className="p-2">
-                                    {!isDone && rs.action && (
+                                    {isEditable && rs.action && (
                                       <button className="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 disabled:opacity-50"
                                         disabled={savingId === l3.tsi_id} onClick={() => handleInlineAction(l3)}>
                                         {savingId === l3.tsi_id ? 'Saving...' : 'Save'}
@@ -597,7 +660,7 @@ export function TaskDetailPage() {
                               </tr>
                               {l3.ai_review && (
                                 <tr key={`${l3.tsi_id}-ai`} className="border-b">
-                                  <td colSpan={isAdmin ? 5 : 4} className="p-2">
+                                  <td colSpan={5} className="p-2">
                                     <button className={`text-xs px-2 py-1 rounded font-medium ${l3.ai_review.verdict === 'PASS' ? 'bg-green-100 text-green-800' : l3.ai_review.verdict === 'PASS_WITH_NOTES' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}
                                       onClick={() => setExpandedAiReview((prev) => ({ ...prev, [l3.tsi_id]: !prev[l3.tsi_id] }))}>
                                       🤖 AI: {l3.ai_review.verdict} (Score: {l3.ai_review.score}){expandedAiReview[l3.tsi_id] ? ' ▲' : ' ▼'}
@@ -629,7 +692,7 @@ export function TaskDetailPage() {
                               )}
                               {isAdmin && l3.status === 'SUBMITTED' && !l3.ai_review && (
                                 <tr key={`${l3.tsi_id}-ai-btn`} className="border-b">
-                                  <td colSpan={isAdmin ? 5 : 4} className="p-2">
+                                  <td colSpan={5} className="p-2">
                                     <button className="text-xs bg-indigo-100 text-indigo-700 px-3 py-1 rounded hover:bg-indigo-200 disabled:opacity-50"
                                       disabled={aiReviewingId === l3.tsi_id} onClick={() => triggerAiReview(l3.tsi_id)}>
                                       {aiReviewingId === l3.tsi_id ? '🤖 Running AI Review...' : '🤖 Run AI Review'}
@@ -649,6 +712,69 @@ export function TaskDetailPage() {
           </div>
         ))}
       </div>
+
+
+      {/* Send Back Modal */}
+      {showSendBackModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowSendBackModal(false)}>
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-blue-900 text-white px-6 py-4 rounded-t-xl flex justify-between items-center">
+              <h3 className="font-semibold text-lg">Send Back to Submitter</h3>
+              <button onClick={() => setShowSendBackModal(false)} className="text-white/80 hover:text-white text-xl">&times;</button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="text-sm">
+                <p className="text-gray-500">Task</p>
+                <p className="font-semibold">{tsi?.tsi_code} - {tsi?.title}</p>
+              <div className="text-sm mt-2">
+                <p className="text-gray-500">Submitter</p>
+                <p className="font-medium">{tsi?.requested_by || '-'}</p>
+              </div>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-blue-900 mb-2">Rejected Steps:</p>
+                <table className="w-full text-sm border rounded">
+                  <thead><tr className="bg-blue-50"><th className="text-left p-2 border-b">#</th><th className="text-left p-2 border-b">Step</th><th className="text-left p-2 border-b">Comment</th></tr></thead>
+                  <tbody>
+                    {(() => {
+                      const rej: {name: string; comment: string}[] = []
+                      for (const l1 of (progress || []))
+                        for (const l2 of (l1.children || []))
+                          for (const l3 of (l2.children || []))
+                            if (l3.status === 'REJECTED') rej.push({ name: l3.tst_name, comment: l3.comment || 'Rejected' })
+                      return rej.map((r, i) => (
+                        <tr key={i} className="border-b"><td className="p-2 text-gray-500">{i+1}</td><td className="p-2">{r.name}</td><td className="p-2 text-gray-600">{r.comment}</td></tr>
+                      ))
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Additional Note (optional)</label>
+                <textarea className="w-full border rounded-lg px-3 py-2 text-sm" rows={3} placeholder="Add a note for the submitter..."
+                  value={sendBackNote} onChange={(e) => setSendBackNote(e.target.value)} />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button onClick={() => setShowSendBackModal(false)} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm">Cancel</button>
+                <button onClick={handleSendBack} disabled={sendingNotify}
+                  className="px-5 py-2 bg-blue-900 text-white rounded-lg hover:bg-blue-800 font-medium text-sm disabled:opacity-50">
+                  {sendingNotify ? 'Sending...' : 'Confirm & Send'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Send Back */}
+      {isAdmin && progress.some((l1: any) => (l1.children || []).some((l2: any) => (l2.children || []).some((l3: any) => l3.status === 'REJECTED'))) && (
+        <div className='flex justify-end mb-4'>
+          <button onClick={() => setShowSendBackModal(true)} disabled={sendingNotify}
+            className='px-5 py-2.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800 font-medium text-sm shadow disabled:opacity-50'>
+            {sendingNotify ? 'Sending...' : 'Send Back to Submitter'}
+          </button>
+        </div>
+      )}
 
       {/* 5.5 LF240 Additional Fields */}
       {isLF240 && isInProgress && (
@@ -676,9 +802,30 @@ export function TaskDetailPage() {
                   {f.label} {f.required && <span className="text-red-500">*</span>}
                 </label>
                 {isEditingMeta ? (
-                  <input type={f.type} className="w-full border rounded px-3 py-2 text-sm" placeholder={f.placeholder}
-                    value={lf240Meta[f.key] || ''}
-                    onChange={(e) => setLf240Meta(prev => ({...prev, [f.key]: e.target.value}))} />
+                  <div className={f.key === 'pe_code' ? 'flex gap-2 items-center' : ''}>
+                    <input type={f.type} className={"border rounded px-3 py-2 text-sm " + (f.key === 'pe_code' ? 'flex-1' : 'w-full')} placeholder={f.placeholder}
+                      value={lf240Meta[f.key] || ''}
+                      onChange={(e) => setLf240Meta(prev => ({...prev, [f.key]: e.target.value}))} />
+                    {f.key === 'pe_code' && (
+                      <label className="px-3 py-2 bg-blue-600 text-white rounded text-xs cursor-pointer hover:bg-blue-700 whitespace-nowrap flex items-center gap-1">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Upload PE
+                        <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            if (!file || !activeL3) return
+                            try {
+                              const fd = new FormData()
+                              fd.append('file', file)
+                              fd.append('tdt_id', 'TDT-PE')
+                              await api.post('/api/legal/task/' + activeL3.tsi_id + '/upload-file', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+                              setActionMsg('PE uploaded: ' + file.name)
+                              await fetchTask()
+                            } catch { setActionMsg('Upload PE failed') }
+                          }} />
+                      </label>
+                    )}
+                  </div>
                 ) : (
                   <div className="border-b py-2 text-sm text-gray-800 min-h-[36px]">
                     {lf240Meta[f.key] || <span className="text-gray-400 italic">Chưa nhập</span>}
@@ -686,7 +833,7 @@ export function TaskDetailPage() {
                 )}
               </div>
             ))}
-            <div className="md:col-span-2">
+<div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Mục đích ký kết / ban hành <span className="text-red-500">*</span>
               </label>
@@ -719,6 +866,30 @@ export function TaskDetailPage() {
       )}
 
       {/* 6. Documents Table */}
+      {/* Document Preview */}
+      {documents.some((d: any) => (d.file_name || "").match(/\.(pdf|jpg|jpeg|png)$/i)) && (
+        <div className="bg-white rounded-lg shadow p-6">
+          <button className="text-lg font-semibold flex items-center gap-2" onClick={() => setShowPreview(!showPreview)}>Document Preview <span className="text-sm">{showPreview ? '▲' : '▼'}</span></button>
+          {showPreview && (
+            <div className="mt-3">
+              <select className="border rounded px-3 py-2 text-sm w-full max-w-md mb-4" value={lf240Meta._previewIdx || '0'} onChange={(e) => setLf240Meta(prev => ({...prev, _previewIdx: e.target.value}))}>
+                {documents.filter((d: any) => (d.file_name || "").match(/\.(pdf|jpg|jpeg|png)$/i)).map((d: any, i: number) => (
+                  <option key={i} value={String(i)}>{d.file_name}</option>
+                ))}
+              </select>
+              {(() => {
+                const pDocs = documents.filter((d: any) => (d.file_name || "").match(/\.(pdf|jpg|jpeg|png)$/i))
+                const pIdx = parseInt(lf240Meta._previewIdx || '0')
+                const doc = pDocs[pIdx]
+                if (!doc) return null
+                const url = resolveFileUrl(doc.file_url)
+                const isPdf = (doc.file_name || "").toLowerCase().endsWith('.pdf')
+                return (<div className="border rounded-lg overflow-hidden">{isPdf ? <iframe src={url} className="w-full h-[600px]" title={doc.file_name} /> : <img src={url} alt={doc.file_name} className="max-w-full max-h-[600px] mx-auto" />}</div>)
+              })()}
+            </div>
+          )}
+        </div>
+      )}
       <div data-testid="documents-section" className="bg-white rounded-lg shadow p-6">
         <h3 className="text-lg font-semibold mb-4">Documents ({documents.length})</h3>
         {documents.length > 0 ? (
@@ -740,13 +911,17 @@ export function TaskDetailPage() {
                   <td className="p-2 text-xs">{doc.uploaded_by || '-'}</td>
                   <td className="p-2 text-xs">{doc.uploaded_at ? new Date(doc.uploaded_at).toLocaleString() : '-'}</td>
                   <td className="p-2 flex items-center gap-2">
-                    {doc.file_url && (
+                    {(doc.link_url || doc.file_url) && (
                       <>
-                        <a href={resolveFileUrl(doc.file_url)} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">View</a>
-                        <button onClick={() => downloadFile(resolveFileUrl(doc.file_url, true), doc.file_name)} className="text-green-600 hover:underline text-xs">Download</button>
+                        {(doc.link_url || doc.file_url) && (
+                          <a href={doc.link_url || resolveFileUrl(doc.file_url)} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">View</a>
+                        )}
+                        {doc.file_url && (
+                          <button onClick={() => downloadFile(resolveFileUrl(doc.file_url, true), doc.file_name)} className="text-green-600 hover:underline text-xs">Download</button>
+                        )}
                       </>
                     )}
-                    {!isAdmin && tsi?.status !== 'COMPLETED' && (
+                    {tsi?.status !== 'COMPLETED' && (
                       <button className="text-red-500 hover:text-red-700 text-xs ml-2" onClick={() => handleDeleteDoc(doc)} title="Delete document">✕</button>
                     )}
                   </td>
@@ -757,20 +932,21 @@ export function TaskDetailPage() {
         ) : <p className="text-gray-400 text-sm">No documents uploaded yet.</p>}
       </div>
 
-      {/* 8. User Actions */}
-      {!isAdmin && tsi?.status !== 'COMPLETED' && activeL3 && (
+      {/* 8. Actions (all roles) */}
+      {tsi?.status !== 'COMPLETED' && activeL3 && (
         <div className="bg-white rounded-lg shadow p-6 space-y-4">
           <h3 className="text-lg font-semibold">Actions</h3>
           <div className="text-sm bg-blue-50 text-blue-800 px-3 py-2 rounded">
             Active Step: <strong>{activeL3.tst_name}</strong> ({activeL3.status})
           </div>
-          {!hasDocuments && (
+
+      {!hasDocuments && (
             <div className="text-sm bg-amber-50 text-amber-800 px-3 py-2 rounded">
               ⚠️ No documents uploaded. Please upload at least one document before submitting.
             </div>
           )}
           <div className="flex flex-wrap gap-3">
-            <button className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm font-medium" onClick={() => setShowUpload(!showUpload)}>
+            <button className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-medium" onClick={() => setShowUpload(!showUpload)}>
               📄 Upload Document
             </button>
             <button className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm font-medium disabled:opacity-50"
@@ -787,8 +963,18 @@ export function TaskDetailPage() {
                 disabled={actionLoading} onClick={handleUserSubmit}>
                 {actionLoading ? 'Submitting...' : '📤 Submit to Review'}
               </button>
+
             )}
           </div>
+          {/* Notify Reviewer - shown after Submit */}
+          {(activeL3?.status === 'SUBMITTED' || activeL3?.status === 'PENDING_REVIEW') && (
+            <div className="mt-3">
+              <button onClick={handleNotifyReviewer} disabled={sendingNotify}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600 text-sm font-medium disabled:opacity-50">
+                {sendingNotify ? 'Sending...' : 'Notify Reviewer'}
+              </button>
+            </div>
+          )}
 
           {aiCheckResult && (
             <div className="border rounded-lg p-4 bg-gray-50 space-y-3">
@@ -820,16 +1006,20 @@ export function TaskDetailPage() {
           )}
 
           {showUpload && (
-            <div className="border rounded-lg p-4 bg-gray-50 space-y-3">
-              <h4 className="font-medium text-sm">Upload Document</h4>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">Select File ({ACCEPTED_FILE_TYPES})</label>
-                <input ref={fileInputRef} type="file" accept={ACCEPTED_FILE_TYPES} className="text-sm" onChange={handleFileSelect} />
+            <div className="border-2 border-dashed border-blue-300 rounded-xl p-6 bg-blue-50/50 space-y-4">
+              <div className="flex flex-col items-center justify-center cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                <svg className="w-16 h-16 text-blue-500 mb-2" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                </svg>
+                <p className="text-sm font-medium text-blue-700">Click to select file</p>
+                <p className="text-xs text-gray-500">({ACCEPTED_FILE_TYPES})</p>
               </div>
+              <input ref={fileInputRef} type="file" accept={ACCEPTED_FILE_TYPES} className="hidden" onChange={handleFileSelect} />
+              {uploadFileName && <p className="text-center text-sm text-green-600 font-medium">Selected: {uploadFileName}</p>}
               <div>
-                <label className="block text-xs text-gray-600 mb-1">Or enter file URL directly</label>
-                <input type="text" className="w-full border rounded px-3 py-2 text-sm" placeholder="https://example.com/document.pdf"
-                  value={uploadFileUrl} onChange={(e) => setUploadFileUrl(e.target.value)} />
+                <label className="block text-xs text-gray-600 mb-1">Link URL (Google Slides, Docs, etc.) - for View</label>
+                <input type="text" className="w-full border rounded px-3 py-2 text-sm" placeholder="https://docs.google.com/presentation/d/..."
+                  value={uploadLinkUrl} onChange={(e) => setUploadLinkUrl(e.target.value)} />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">File Name</label>
@@ -837,46 +1027,19 @@ export function TaskDetailPage() {
                   value={uploadFileName} onChange={(e) => setUploadFileName(e.target.value)} />
               </div>
               <div className="flex gap-2">
-                <button className="px-4 py-2 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 disabled:opacity-50"
-                  disabled={actionLoading || !uploadFileName.trim() || !uploadFileUrl.trim()} onClick={handleUpload}>
+                <button className="px-4 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700 font-medium disabled:opacity-50"
+                  disabled={actionLoading || !uploadFileName.trim()} onClick={handleUpload}>
                   {actionLoading ? 'Uploading...' : 'Submit'}
                 </button>
                 <button className="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300"
-                  onClick={() => { setShowUpload(false); setUploadFileName(''); setUploadFileUrl('') }}>Cancel</button>
+                  onClick={() => { setShowUpload(false); setUploadFileName(''); setUploadFileUrl(''); setUploadLinkUrl('') }}>Cancel</button>
               </div>
             </div>
           )}
         </div>
       )}
 
-      {/* 9. Admin Upload */}
-      {isAdmin && tsi?.status !== 'COMPLETED' && activeL3 && (
-        <div className="bg-white rounded-lg shadow p-4">
-          <h4 className="text-sm font-semibold mb-2">Admin: Upload Document</h4>
-          <div className="flex flex-wrap gap-2 items-end">
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">File</label>
-              <input ref={fileInputRef} type="file" accept={ACCEPTED_FILE_TYPES} className="text-xs" onChange={handleFileSelect} />
-            </div>
-            <div className="flex-1 min-w-[200px]">
-              <label className="block text-xs text-gray-600 mb-1">URL</label>
-              <input type="text" className="w-full border rounded px-2 py-1 text-xs" placeholder="File URL"
-                value={uploadFileUrl} onChange={(e) => setUploadFileUrl(e.target.value)} />
-            </div>
-            <div className="flex-1 min-w-[150px]">
-              <label className="block text-xs text-gray-600 mb-1">Name</label>
-              <input type="text" className="w-full border rounded px-2 py-1 text-xs" placeholder="File name"
-                value={uploadFileName} onChange={(e) => setUploadFileName(e.target.value)} />
-            </div>
-            <button className="px-3 py-1 bg-purple-600 text-white rounded text-xs hover:bg-purple-700 disabled:opacity-50"
-              disabled={actionLoading || !uploadFileName.trim() || !uploadFileUrl.trim()} onClick={handleUpload}>
-              {actionLoading ? 'Uploading...' : 'Upload'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 7. Event Log (collapsible) — moved to bottom */}
+{/* 7. Event Log (collapsible) — moved to bottom */}
       <div data-testid="event-log-section" className="bg-white rounded-lg shadow p-6">
         <button className="text-lg font-semibold flex items-center gap-2" onClick={() => setShowEventLog(!showEventLog)}>
           Event Log ({events.length}) <span className="text-sm">{showEventLog ? '▲' : '▼'}</span>

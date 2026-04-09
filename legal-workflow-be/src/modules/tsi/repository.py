@@ -47,7 +47,7 @@ class TSIRepository:
     """SQLite TSI repository."""
 
     def get_all(self) -> list[TSI]:
-        return [_row_to_tsi(r) for r in get_db().execute("SELECT * FROM tsi").fetchall()]
+        return [_row_to_tsi(r) for r in get_db().execute("SELECT * FROM tsi ORDER BY created_at ASC").fetchall()]
 
     def get_by_id(self, tsi_id: str) -> Optional[TSI]:
         row = get_db().execute("SELECT * FROM tsi WHERE tsi_id=?", (tsi_id,)).fetchone()
@@ -85,7 +85,7 @@ class TSIRepository:
         db.execute("UPDATE tsi_counter SET counter = counter + 1 WHERE id = 1")
         db.commit()
         row = db.execute("SELECT counter FROM tsi_counter WHERE id = 1").fetchone()
-        return row[0]
+        return row["counter"] if isinstance(row, dict) else row[0]
 
     def clear(self):
         db = get_db()

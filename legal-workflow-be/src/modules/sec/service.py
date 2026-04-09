@@ -11,7 +11,13 @@ EXCEPTION_USERS = [
         emp_code="F.00000", emp_name="Nguyen Viet Trung", google_email="nguyenvietrung187@gmail.com",
         empgrade="LX1", empsec=SecLevel.SEC1, pt_allowed="MyPT",
         cdt_allowed="MyCDT", krf_level=3, cdt_1="HQ1",
-        cdt="SHQ1_Headquarters1 I TTE_Tech", role_legal="User",
+        cdt="SHQ1_Headquarters1 I TTE_Tech", role_legal="Submitters",
+    ),
+    SecPermission(
+        emp_code="F.LEGAL", emp_name="Legal Team", google_email="legal@apero.vn",
+        empgrade="LX1", empsec=SecLevel.SEC1, pt_allowed="MyPT",
+        cdt_allowed="MyCDT", krf_level=3, cdt_1="HQ1",
+        cdt="SHQ1_Headquarters1 I TTE_Tech I I TTES_Legal", role_legal="Submitters",
     ),
 ]
 

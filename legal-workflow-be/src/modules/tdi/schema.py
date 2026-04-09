@@ -10,3 +10,4 @@ class TDICreateRequest(BaseModel):
     file_name: str = Field(..., min_length=1)
     file_url: str = Field(..., min_length=1)
     notes: Optional[str] = None
+    link_url: Optional[str] = None  # External URL for View

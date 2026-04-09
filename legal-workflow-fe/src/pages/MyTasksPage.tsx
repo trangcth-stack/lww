@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
 
 interface Task {
@@ -29,25 +29,28 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function MyTasksPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [data, setData] = useState<TasksResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [pageSize] = useState(10)
-  const [filterType, setFilterType] = useState('')
-  const [filterStatus, setFilterStatus] = useState('')
+  const [filterType, setFilterType] = useState(searchParams.get('type_l1') || '')
+  const [search, setSearch] = useState('')
+  const [filterStatus, setFilterStatus] = useState(searchParams.get('status') || '')
 
   useEffect(() => {
     setLoading(true)
     const params: Record<string, string | number> = { page, page_size: pageSize }
     if (filterType) params.type_l1 = filterType
     if (filterStatus) params.status = filterStatus
+    if (search) params.search = search
 
     api
       .get('/api/legal/my-tasks', { params })
       .then((res) => setData(res.data?.data || res.data))
       .catch(() => setData({ items: [], total: 0, page: 1, page_size: pageSize }))
       .finally(() => setLoading(false))
-  }, [page, pageSize, filterType, filterStatus])
+  }, [page, pageSize, filterType, filterStatus, search])
 
   const totalPages = data ? Math.ceil(data.total / pageSize) : 0
 
@@ -56,7 +59,7 @@ export function MyTasksPage() {
       <h2 className="text-2xl font-bold mb-6">My Tasks</h2>
 
       {/* Filter Bar */}
-      <div data-testid="filter-bar" className="flex gap-4 mb-4">
+      <div data-testid="filter-bar" className="flex gap-4 mb-4 flex-wrap">
         <select
           data-testid="filter-type"
           className="border rounded px-3 py-2"
@@ -76,7 +79,7 @@ export function MyTasksPage() {
           value={filterStatus}
           onChange={(e) => { setFilterStatus(e.target.value); setPage(1) }}
         >
-          <option value="">All Statuses</option>
+          <option value="">All Status</option>
           <option value="PENDING">Pending</option>
           <option value="IN_PROGRESS">In Progress</option>
           <option value="COMPLETED">Completed</option>
@@ -84,6 +87,8 @@ export function MyTasksPage() {
           <option value="SUBMITTED">Submitted</option>
           <option value="REJECTED">Rejected</option>
         </select>
+        <input type="text" placeholder="Search title or code..." className="border rounded px-3 py-2 flex-1 min-w-[200px]"
+          value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
       </div>
 
       {/* Table */}
@@ -93,22 +98,23 @@ export function MyTasksPage() {
         <>
           <table data-testid="tasks-table" className="w-full bg-white rounded-lg shadow">
             <thead>
-              <tr className="border-b bg-gray-50">
-                <th className="text-left p-3">Code</th>
+              <tr className="border-b bg-blue-600 text-white">
+                <th className="text-left p-3 font-semibold">Code</th>
                 <th className="text-left p-3">Title</th>
                 <th className="text-left p-3">Submitted By</th>
                 <th className="text-left p-3">Type</th>
                 <th className="text-left p-3">Status</th>
+                <th className="text-left p-3">Assigned To</th>
                 <th className="text-left p-3">Due Date</th>
                 <th className="text-left p-3">Action</th>
               </tr>
             </thead>
             <tbody>
               {data && data?.items?.length > 0 ? (
-                data?.items?.map((task) => (
+                data?.items?.map((task, i) => (
                   <tr
                     key={task.tsi_id}
-                    className="border-b hover:bg-gray-50 cursor-pointer"
+                    className={"border-b hover:bg-gray-50 cursor-pointer " + (i % 2 === 0 ? "" : "bg-gray-50/50")}
                     onClick={() => navigate(`/legal/tasks/${task.tsi_id}`)}
                   >
                     <td className="p-3 font-mono text-sm">{task.tsi_code}</td>
@@ -120,7 +126,8 @@ export function MyTasksPage() {
                         {task.status}
                       </span>
                     </td>
-                    <td className="p-3">{task.due_date}</td>
+                    <td className="p-3 text-sm">{task.assigned_to_name || task.assigned_to || "-"}</td>
+                    <td className={"p-3 " + (task.due_date && new Date(task.due_date) < new Date() ? "text-red-600 font-semibold" : task.due_date && new Date(task.due_date).toDateString() === new Date().toDateString() ? "text-orange-600 font-medium" : "")}>{task.due_date}</td>
                     <td className="p-3">
                       <button
                         className="text-blue-600 hover:underline text-sm"
@@ -133,7 +140,7 @@ export function MyTasksPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="p-6 text-center text-gray-500" data-testid="no-tasks">
+                  <td colSpan={8} className="p-6 text-center text-gray-500" data-testid="no-tasks">
                     No tasks found
                   </td>
                 </tr>

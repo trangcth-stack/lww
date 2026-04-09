@@ -65,7 +65,8 @@ async def upload_document(tsi_id: str, req: TDICreateRequest, user: dict = Depen
     tdi = TDI(
         tdi_id=tdi_id, tdt_id=req.tdt_id, tsi_id=tsi_id,
         file_name=req.file_name, file_url=req.file_url,
-        version=version, uploaded_by=user.get("emp_code", "SYSTEM"), notes=req.notes,
+        version=version, uploaded_by=user.get("emp_name", "") or user.get("google_email", "") or user.get("emp_code", "SYSTEM"), notes=req.notes,
+        link_url=req.link_url,
     )
     tdi_repository.create(tdi)
 
@@ -83,6 +84,7 @@ async def upload_file(
     tsi_id: str,
     file: UploadFile = File(...),
     tdt_id: str = Form(default="TDT-001"),
+    link_url: str = Form(default=""),
     user: dict = Depends(get_current_user),
 ):
     """Upload a real file to GCS (primary) or local storage (fallback)."""
@@ -123,7 +125,8 @@ async def upload_file(
         tdi_id=tdi_id_val, tdt_id=tdt_id, tsi_id=tsi_id,
         file_name=file.filename or "unknown", file_url=file_url,
         file_size_bytes=len(content), version=version,
-        uploaded_by=user.get("emp_code", "SYSTEM"),
+        uploaded_by=user.get("emp_name", "") or user.get("google_email", "") or user.get("emp_code", "SYSTEM"),
+        link_url=link_url or None,
     )
     tdi_repository.create(tdi)
 

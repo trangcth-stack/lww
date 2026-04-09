@@ -25,3 +25,4 @@ class TDI(BaseModel):
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     status: TDIStatus = TDIStatus.ACTIVE
     notes: Optional[str] = None
+    link_url: Optional[str] = None  # External URL (Google Slides/Docs) for View

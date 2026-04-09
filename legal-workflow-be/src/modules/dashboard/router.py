@@ -15,6 +15,8 @@ router = APIRouter(
 async def get_dashboard(user: dict = Depends(get_current_user)):
     """Get dashboard summary data."""
     emp_code = user.get("emp_code", "")
-    role = user.get("role", "")
-    data = get_dashboard_data(emp_code=emp_code, role=role)
+    empsec = user.get("empsec", "")
+    role_legal = user.get("role_legal", "")
+    is_admin = empsec == "SEC4" or role_legal in ("Approver", "Checker")
+    data = get_dashboard_data(emp_code=emp_code, role="ADMIN" if is_admin else "")
     return send_success(data=data)

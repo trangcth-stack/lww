@@ -59,14 +59,23 @@ async def approve_task(tsi_id: str, user: dict = Depends(get_current_user)):
                 or user.get("role") in ("LEGAL_MANAGER", "ADMIN"))
 
     if not is_admin:
-        # For non-admin users: check assignment via TRI
-        assignments = tri_repository.get_by_tsi(tsi_id)
-        # Support both emp_id (seed) and emp_code (BigQuery) in TRI
-        assigned_ids = [a.emp_id for a in assignments]
-        emp = emp_repository.get_by_code(emp_code)
-        user_emp_id = emp.emp_id if emp else emp_code
-        if user_emp_id not in assigned_ids and emp_code not in assigned_ids:
-            return send_error(message="You are not assigned to this task", status_code=403)
+        # For non-admin users: check assignment via TRI or task creator
+        # Find root task to check requested_by
+        root_tsi = tsi
+        if tsi.my_parent_task:
+            parent = tsi_repository.get_by_id(tsi.my_parent_task)
+            if parent and parent.my_parent_task:
+                root_tsi = tsi_repository.get_by_id(parent.my_parent_task) or parent
+            elif parent:
+                root_tsi = parent
+        is_creator = (root_tsi.requested_by or "") in (emp_code, emp_repository.get_by_code(emp_code).emp_id if emp_repository.get_by_code(emp_code) else "")
+        if not is_creator:
+            assignments = tri_repository.get_by_tsi(tsi_id)
+            assigned_ids = [a.emp_id for a in assignments]
+            emp = emp_repository.get_by_code(emp_code)
+            user_emp_id = emp.emp_id if emp else emp_code
+            if user_emp_id not in assigned_ids and emp_code not in assigned_ids:
+                return send_error(message="You are not assigned to this task", status_code=403)
 
     # Auto-transition PENDING -> IN_PROGRESS if needed
     current_status = tsi.status.value if hasattr(tsi.status, 'value') else tsi.status
@@ -141,12 +150,21 @@ async def reject_task(tsi_id: str, req: RejectRequest, user: dict = Depends(get_
                 or user.get("role") in ("LEGAL_MANAGER", "ADMIN"))
 
     if not is_admin:
-        assignments = tri_repository.get_by_tsi(tsi_id)
-        assigned_ids = [a.emp_id for a in assignments]
-        emp = emp_repository.get_by_code(emp_code)
-        user_emp_id = emp.emp_id if emp else emp_code
-        if user_emp_id not in assigned_ids and emp_code not in assigned_ids:
-            return send_error(message="You are not assigned to this task", status_code=403)
+        root_tsi = tsi
+        if tsi.my_parent_task:
+            parent = tsi_repository.get_by_id(tsi.my_parent_task)
+            if parent and parent.my_parent_task:
+                root_tsi = tsi_repository.get_by_id(parent.my_parent_task) or parent
+            elif parent:
+                root_tsi = parent
+        is_creator = (root_tsi.requested_by or "") in (emp_code, emp_repository.get_by_code(emp_code).emp_id if emp_repository.get_by_code(emp_code) else "")
+        if not is_creator:
+            assignments = tri_repository.get_by_tsi(tsi_id)
+            assigned_ids = [a.emp_id for a in assignments]
+            emp = emp_repository.get_by_code(emp_code)
+            user_emp_id = emp.emp_id if emp else emp_code
+            if user_emp_id not in assigned_ids and emp_code not in assigned_ids:
+                return send_error(message="You are not assigned to this task", status_code=403)
 
     # Auto-transition PENDING -> IN_PROGRESS if needed
     current_status = tsi.status.value if hasattr(tsi.status, 'value') else tsi.status
@@ -259,6 +277,41 @@ async def reassign_task(tsi_id: str, req: dict, user: dict = Depends(get_current
     )
     tsev_repository.create(tsev)
 
+    # Send notification to the newly assigned person
+    try:
+        from src.modules.notification.service import notify_assigned
+        # Lookup email of new assignee from BigQuery
+        assignee_email = ""
+        try:
+            from google.cloud import bigquery
+            bq_client = bigquery.Client(project="fp-a-project")
+            bq_query = "SELECT google_email FROM sec_data.v_auth_lookup WHERE emp_code = @code OR emp_name = @code LIMIT 1"
+            bq_config = bigquery.QueryJobConfig(query_parameters=[
+                bigquery.ScalarQueryParameter("code", "STRING", new_emp_code)
+            ])
+            rows = list(bq_client.query(bq_query, job_config=bq_config).result())
+            if rows:
+                assignee_email = rows[0].google_email
+        except Exception as e:
+            print(f"[REASSIGN] Email lookup failed: {e}")
+
+        if assignee_email:
+            # Find root task for code/title
+            root = tsi
+            if tsi.my_parent_task:
+                parent = tsi_repository.get_by_id(tsi.my_parent_task)
+                if parent:
+                    root = parent if not parent.my_parent_task else (tsi_repository.get_by_id(parent.my_parent_task) or parent)
+            notify_assigned(
+                task_code=root.tsi_code,
+                task_title=root.title,
+                task_id=root.tsi_id,
+                assignee_email=assignee_email,
+                assigner_name=user.get("emp_name", "") or user.get("google_email", "Admin"),
+            )
+    except Exception as e:
+        print(f"[REASSIGN] Notification failed: {e}")
+
     return send_success(data={"tsi_id": tsi_id, "old_emp": old_emp, "new_emp": new_emp_code}, message="Task reassigned")
 
 
@@ -310,11 +363,11 @@ def _collect_tree_tsi_ids(tsi, tsi_repository) -> list[str]:
     ids = [root.tsi_id]
 
     # L2 children
-    l2_tsis = [t for t in all_tsis if t.my_parent_task == root.tsi_id]
+    l2_tsis = sorted([t for t in all_tsis if t.my_parent_task == root.tsi_id], key=lambda t: t.created_at)
     for l2 in l2_tsis:
         ids.append(l2.tsi_id)
         # L3 children
-        l3_tsis = [t for t in all_tsis if t.my_parent_task == l2.tsi_id]
+        l3_tsis = sorted([t for t in all_tsis if t.my_parent_task == l2.tsi_id], key=lambda t: t.created_at)
         for l3 in l3_tsis:
             ids.append(l3.tsi_id)
 
@@ -347,7 +400,7 @@ def _build_progress_tree(tsi, tsi_repository, tst_repository):
     }
 
     # Find L2 children
-    l2_tsis = [t for t in all_tsis if t.my_parent_task == root.tsi_id]
+    l2_tsis = sorted([t for t in all_tsis if t.my_parent_task == root.tsi_id], key=lambda t: t.created_at)
     for l2 in l2_tsis:
         tst_l2 = tst_repository.get_by_id(l2.tst_id)
         l2_node = {
@@ -360,7 +413,7 @@ def _build_progress_tree(tsi, tsi_repository, tst_repository):
         }
 
         # Find L3 children
-        l3_tsis = [t for t in all_tsis if t.my_parent_task == l2.tsi_id]
+        l3_tsis = sorted([t for t in all_tsis if t.my_parent_task == l2.tsi_id], key=lambda t: t.created_at)
         for l3 in l3_tsis:
             tst_l3 = tst_repository.get_by_id(l3.tst_id)
             # Get latest comment/feedback for this L3

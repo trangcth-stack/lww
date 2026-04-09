@@ -25,9 +25,15 @@ async def login(req: LoginRequest):
         return send_error(message="Email or google_token required", status_code=400)
 
     svc = get_permission_service()
-    perm = svc.get_by_email(email)
+    print(f"[LOGIN] email={email}, type={type(svc).__name__}")
+    try:
+        perm = svc.get_by_email(email)
+    except Exception as e:
+        print(f"[LOGIN] ERROR: {e}")
+        return send_error(message=f"Login error: {e}", status_code=500)
     if perm is None:
-        return send_error(message="Employee not found", status_code=401)
+        print(f"[LOGIN] Employee not found for email={email}")
+        return send_error(message=f"Employee not found: {email}", status_code=401)
 
     payload = perm.model_dump()
     payload["empsec"] = payload["empsec"].value if hasattr(payload["empsec"], "value") else payload["empsec"]
