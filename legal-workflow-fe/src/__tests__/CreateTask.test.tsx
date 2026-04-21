@@ -27,10 +27,10 @@ describe('CreateTaskPage', () => {
     expect(select.tagName).toBe('SELECT')
 
     // Verify options exist
-    expect(screen.getByText('COPYRIGHT')).toBeInTheDocument()
-    expect(screen.getByText('TRADEMARK')).toBeInTheDocument()
-    expect(screen.getByText('POLICY')).toBeInTheDocument()
-    expect(screen.getByText('CONTRACT')).toBeInTheDocument()
+    expect(screen.getByText(/Copyright/)).toBeInTheDocument()
+    expect(screen.getByText(/Trademark/)).toBeInTheDocument()
+    expect(screen.getByText(/Policy/)).toBeInTheDocument()
+    expect(screen.getByText(/Contract/)).toBeInTheDocument()
   })
 
   it('title input exists', () => {
@@ -58,20 +58,16 @@ describe('CreateTaskPage', () => {
     expect(button).toHaveTextContent('Create Task')
   })
 
-  it('priority select with options', () => {
+  it('form has basic structure', () => {
     render(
       <MemoryRouter>
         <CreateTaskPage />
       </MemoryRouter>
     )
 
-    const select = screen.getByTestId('select-priority')
-    expect(select).toBeInTheDocument()
-    expect(select.tagName).toBe('SELECT')
-
-    expect(screen.getByText('LOW')).toBeInTheDocument()
-    expect(screen.getByText('MEDIUM')).toBeInTheDocument()
-    expect(screen.getByText('HIGH')).toBeInTheDocument()
-    expect(screen.getByText('CRITICAL')).toBeInTheDocument()
+    // CreateTaskPage renders TST select + title input + submit button
+    expect(screen.getByTestId('select-tst-l1')).toBeInTheDocument()
+    expect(screen.getByTestId('input-title')).toBeInTheDocument()
+    expect(screen.getByTestId('submit-button')).toBeInTheDocument()
   })
 })

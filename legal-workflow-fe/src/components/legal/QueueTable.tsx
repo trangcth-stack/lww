@@ -234,7 +234,7 @@ function TaskRow({ task, selected, onClick }: { task: TSIExtended; selected: boo
 // --- Skeleton loader ---
 export function QueueSkeleton() {
   return (
-    <div>
+    <div data-testid="queue-skeleton">
       {[1, 2, 3, 4, 5].map((i) => (
         <div key={i} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>

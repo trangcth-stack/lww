@@ -3,15 +3,15 @@ import { NavLink } from 'react-router-dom'
 import { useAuthStore } from '../../stores/auth.store'
 
 const WORK_ITEMS = [
-  { path: '/legal/queue', label: 'Queue', icon: '📋', managerOnly: false },
+  { path: '/legal/queue', label: 'NOWA200 Queue', icon: '📋', managerOnly: false },
   { path: '/legal/manager-triage', label: 'Manager Triage', icon: '🎯', managerOnly: true },
   { path: '/legal/daily-review', label: 'Daily Review', icon: '📅', managerOnly: true },
-  { path: '/legal/weekly-report', label: 'Weekly Reports', icon: '📊', managerOnly: false },
+  { path: '/legal/weekly-report', label: 'Weekly Report', icon: '📊', managerOnly: false },
 ]
 
 const STRATEGIC_ITEMS = [
   { path: '/legal/voi-tong', label: 'Voi Tổng', icon: '🐘', managerOnly: true },
-  { path: '/legal/config/assignment-rules', label: 'ARL Config', icon: '⚙️', managerOnly: true },
+  { path: '/legal/config/assignment-rules', label: 'Assignment Rules', icon: '⚙️', managerOnly: true },
 ]
 
 const sectionLabel: React.CSSProperties = {

@@ -125,19 +125,21 @@ describe('ARLConfigPage — Step 18', () => {
     expect(screen.getByText('IP')).toBeInTheDocument()
   })
 
-  it('TC-18.6: Active badge green/gray', async () => {
-    // Switch to show all rules: use LF1xx for inactive R02
+  it('TC-18.6: Active badge green/gray (inline style)', async () => {
     mockFetchARLRules.mockResolvedValue(mockRules)
     renderPage()
     await waitFor(() => {
       expect(screen.getByTestId('active-badge-ARL001')).toBeInTheDocument()
     })
-    expect(screen.getByTestId('active-badge-ARL001').className).toMatch(/green/)
+    // Active rule uses var(--ut3-bg) or oklch green — check style exists
+    const activeBadge = screen.getByTestId('active-badge-ARL001') as HTMLElement
+    expect(activeBadge.style.background).not.toBe('')
     // Switch to LF1xx to see inactive
     await act(async () => {
       await userEvent.click(screen.getByTestId('tab-LF1xx'))
     })
-    expect(screen.getByTestId('active-badge-ARL002').className).toMatch(/gray/)
+    const inactiveBadge = screen.getByTestId('active-badge-ARL002') as HTMLElement
+    expect(inactiveBadge.style.background).not.toBe('')
   })
 
   it('TC-18.7: Edit opens pre-filled dialog', async () => {

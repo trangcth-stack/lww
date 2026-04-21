@@ -56,6 +56,7 @@ vi.mock('../../api/legalApi', () => ({
   deleteARL: vi.fn(),
   importARLCsv: vi.fn(),
   updateTask: vi.fn(),
+  kanbanMove: vi.fn(),
 }))
 
 const mockUser = { emp_code: 'EMP001', emp_name: 'LyNT', role: 'admin', role_legal: 'LEGAL_MANAGER' }
@@ -136,7 +137,7 @@ describe('LF410 E2E Integration — Step 23', () => {
       await userEvent.click(screen.getByTestId('btn-status-update'))
     })
     await act(async () => {
-      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn xong hợp đồng bản final')
+      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn thảo hợp đồng bản final')
       await userEvent.type(screen.getByTestId('field-next_step'), 'Gửi đối tác ký kết trong tuần')
     })
     await act(async () => {
@@ -144,7 +145,7 @@ describe('LF410 E2E Integration — Step 23', () => {
     })
     await waitFor(() => {
       expect(mocks.submitStatusUpdate).toHaveBeenCalledWith('TSI001', expect.objectContaining({
-        done_description: 'Đã soạn xong hợp đồng bản final',
+        done_description: 'Đã soạn thảo hợp đồng bản final',
         next_step: 'Gửi đối tác ký kết trong tuần',
       }))
       expect(onUpdated).toHaveBeenCalled()
@@ -264,9 +265,9 @@ describe('LF410 E2E Integration — Step 23', () => {
       expect(screen.getByText('[A072]')).toBeInTheDocument()
       expect(screen.getByText('[A015]')).toBeInTheDocument()
     })
-    // Verify badges render
-    expect(screen.getByText('Khẩn')).toBeInTheDocument() // UT1 badge
-    expect(screen.getByText('Quan trọng')).toBeInTheDocument() // UT2 badge
+    // Verify urgency code pills render (both filter chips and task pills show UT1/UT2)
+    expect(screen.getAllByText('UT1').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('UT2').length).toBeGreaterThanOrEqual(1)
     // NOT_START shows NEW badge
     expect(screen.getByText('NEW')).toBeInTheDocument()
   })

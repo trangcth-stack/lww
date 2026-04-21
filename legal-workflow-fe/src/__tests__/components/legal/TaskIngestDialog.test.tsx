@@ -87,12 +87,13 @@ describe('TaskIngestDialog', () => {
     })
   })
 
-  it('TC-5.7: legal_type shows A_ASSET, E_ENTITY, L_LABOR', () => {
+  it('TC-5.7: legal_type select has A_ASSET, E_ENTITY, L_LABOR option values', () => {
     renderDialog()
-    const select = screen.getByTestId('field-legal-type')
-    expect(select).toHaveTextContent('A_ASSET')
-    expect(select).toHaveTextContent('E_ENTITY')
-    expect(select).toHaveTextContent('L_LABOR')
+    const select = screen.getByTestId('field-legal-type') as HTMLSelectElement
+    const values = Array.from(select.options).map((o) => o.value)
+    expect(values).toContain('A_ASSET')
+    expect(values).toContain('E_ENTITY')
+    expect(values).toContain('L_LABOR')
   })
 
   it('TC-5.8: request_channel shows 6 options', () => {
@@ -159,9 +160,9 @@ describe('TaskIngestDialog', () => {
     expect(mockIngestTask).not.toHaveBeenCalled()
   })
 
-  it('TC-5.13: Dialog has max-width constraint', () => {
+  it('TC-5.13: Dialog has max-width constraint (inline style)', () => {
     renderDialog()
     const dialog = screen.getByTestId('ingest-dialog')
-    expect(dialog.className).toMatch(/max-w/)
+    expect((dialog as HTMLElement).style.maxWidth).not.toBe('')
   })
 })

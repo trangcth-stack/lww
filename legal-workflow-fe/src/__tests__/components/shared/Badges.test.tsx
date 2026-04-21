@@ -7,34 +7,37 @@ import { DateCountdown } from '../../../components/shared/DateCountdown'
 import { UrgencyLevel, ComplexityLevel, TaskStatus } from '../../../types/lf410'
 
 describe('Shared Badges — Step 8', () => {
-  // UrgencyBadge
-  it('TC-8.1: UT1 → red "Khẩn"', () => {
+  // UrgencyBadge — uses inline styles (CSS vars), no className color
+  it('TC-8.1: UT1 → "Khẩn" badge rendered', () => {
     render(<UrgencyBadge level={UrgencyLevel.UT1} />)
     const badge = screen.getByText('Khẩn')
-    expect(badge.className).toMatch(/red/)
+    expect(badge).toBeInTheDocument()
+    expect(badge).toHaveStyle({ background: 'var(--ut1-bg)' })
   })
 
-  it('TC-8.2: UT2 → yellow "Quan trọng"', () => {
+  it('TC-8.2: UT2 → "Quan trọng" badge rendered', () => {
     render(<UrgencyBadge level={UrgencyLevel.UT2} />)
     const badge = screen.getByText('Quan trọng')
-    expect(badge.className).toMatch(/yellow/)
+    expect(badge).toBeInTheDocument()
+    expect(badge).toHaveStyle({ background: 'var(--ut2-bg)' })
   })
 
-  it('TC-8.3: UT3 → green "Vận hành"', () => {
+  it('TC-8.3: UT3 → "Vận hành" badge rendered', () => {
     render(<UrgencyBadge level={UrgencyLevel.UT3} />)
     const badge = screen.getByText('Vận hành')
-    expect(badge.className).toMatch(/green/)
+    expect(badge).toBeInTheDocument()
+    expect(badge).toHaveStyle({ background: 'var(--ut3-bg)' })
   })
 
-  // ComplexityBadge
+  // ComplexityBadge — renders "L1 · Chaotic", "L4 · Simple"
   it('TC-8.4: L1 → "Chaotic"', () => {
     render(<ComplexityBadge level={ComplexityLevel.L1} />)
-    expect(screen.getByText('Chaotic')).toBeInTheDocument()
+    expect(screen.getByText(/Chaotic/)).toBeInTheDocument()
   })
 
   it('TC-8.5: L4 → "Simple"', () => {
     render(<ComplexityBadge level={ComplexityLevel.L4} />)
-    expect(screen.getByText('Simple')).toBeInTheDocument()
+    expect(screen.getByText(/Simple/)).toBeInTheDocument()
   })
 
   // StatusBadge
@@ -58,21 +61,23 @@ describe('Shared Badges — Step 8', () => {
     expect(screen.getByText('Đã hủy')).toBeInTheDocument()
   })
 
-  // DateCountdown
-  it('TC-8.10: 1 day → red', () => {
+  // DateCountdown — uses inline styles (CSS vars), no className color
+  it('TC-8.10: 1 day → urgent color (ut1-text)', () => {
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
     render(<DateCountdown dueDate={tomorrow.toISOString().slice(0, 10)} />)
     const el = screen.getByTestId('date-countdown')
-    expect(el.className).toMatch(/red/)
+    expect(el).toBeInTheDocument()
+    expect(el).toHaveStyle({ color: 'var(--ut1-text)' })
   })
 
-  it('TC-8.11: 5 days → yellow', () => {
+  it('TC-8.11: 5 days → warning color (ut2-text)', () => {
     const d = new Date()
     d.setDate(d.getDate() + 5)
     render(<DateCountdown dueDate={d.toISOString().slice(0, 10)} />)
     const el = screen.getByTestId('date-countdown')
-    expect(el.className).toMatch(/yellow/)
+    expect(el).toBeInTheDocument()
+    expect(el).toHaveStyle({ color: 'var(--ut2-text)' })
   })
 
   it('TC-8.12: past → "OVERDUE"', () => {
@@ -82,17 +87,15 @@ describe('Shared Badges — Step 8', () => {
     expect(screen.getByText('OVERDUE')).toBeInTheDocument()
   })
 
-  it('TC-8.13: 10 days → default (no red/yellow)', () => {
+  it('TC-8.13: 10 days → default color (text-2)', () => {
     const d = new Date()
     d.setDate(d.getDate() + 10)
     render(<DateCountdown dueDate={d.toISOString().slice(0, 10)} />)
     const el = screen.getByTestId('date-countdown')
-    expect(el.className).not.toMatch(/red/)
-    expect(el.className).not.toMatch(/yellow/)
+    expect(el).toHaveStyle({ color: 'var(--text-2)' })
   })
 
   it('TC-8.14: DateCountdown uses Asia/Ho_Chi_Minh', () => {
-    // Verify component renders with timezone reference
     const d = new Date()
     d.setDate(d.getDate() + 3)
     render(<DateCountdown dueDate={d.toISOString().slice(0, 10)} />)

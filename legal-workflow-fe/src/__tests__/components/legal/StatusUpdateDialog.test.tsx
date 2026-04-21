@@ -62,7 +62,7 @@ describe('StatusUpdateDialog — Step 22', () => {
       await userEvent.click(screen.getByTestId('btn-status-update'))
     })
     await act(async () => {
-      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn xong hợp đồng')
+      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn thảo hợp đồng')
       await userEvent.type(screen.getByTestId('field-next_step'), 'ngắn')
     })
     expect(screen.getByTestId('btn-submit-status')).toBeDisabled()
@@ -116,7 +116,7 @@ describe('StatusUpdateDialog — Step 22', () => {
       await userEvent.click(screen.getByTestId('btn-status-update'))
     })
     await act(async () => {
-      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn xong hợp đồng bản 2')
+      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn thảo hợp đồng bản 2')
       await userEvent.type(screen.getByTestId('field-next_step'), 'Gửi đối tác review lần 2')
     })
     // No blocker filled — submit should be enabled
@@ -132,7 +132,7 @@ describe('StatusUpdateDialog — Step 22', () => {
       await userEvent.click(screen.getByTestId('btn-status-update'))
     })
     await act(async () => {
-      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn xong hợp đồng bản final')
+      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn thảo hợp đồng bản final')
       await userEvent.type(screen.getByTestId('field-next_step'), 'Gửi đối tác ký kết trong tuần')
     })
     await act(async () => {
@@ -140,7 +140,7 @@ describe('StatusUpdateDialog — Step 22', () => {
     })
     await waitFor(() => {
       expect(mockSubmitStatusUpdate).toHaveBeenCalledWith('TSI001', {
-        done_description: 'Đã soạn xong hợp đồng bản final',
+        done_description: 'Đã soạn thảo hợp đồng bản final',
         next_step: 'Gửi đối tác ký kết trong tuần',
         blocker: null,
       })
@@ -157,7 +157,7 @@ describe('StatusUpdateDialog — Step 22', () => {
       await userEvent.click(screen.getByTestId('btn-status-update'))
     })
     await act(async () => {
-      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn xong hợp đồng bản final')
+      await userEvent.type(screen.getByTestId('field-done_description'), 'Đã soạn thảo hợp đồng bản final')
       await userEvent.type(screen.getByTestId('field-next_step'), 'Gửi đối tác ký kết trong tuần')
     })
     await act(async () => {

@@ -94,7 +94,7 @@ function InlineDetailPane({ task, onRefresh, onOpenFull }: {
   const channelIcon = channel ? (CHANNEL_ICON[channel] || '📋') : null
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div data-testid="inline-detail-pane" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
       {/* Hero */}
       <div style={{
         padding: '20px 24px 18px', borderBottom: '1px solid var(--border)',
