@@ -1,194 +1,285 @@
+import React from 'react'
 import type { TSIExtended } from '../../types/lf410'
-import { TaskStatus, LegalType, UrgencyLevel } from '../../types/lf410'
-import { UrgencyBadge } from '../shared/UrgencyBadge'
+import { TaskStatus } from '../../types/lf410'
 import { DateCountdown } from '../shared/DateCountdown'
 
 interface QueueTableProps {
   tasks?: TSIExtended[] | null
   onRowClick?: (task: TSIExtended) => void
+  selectedTaskId?: string
 }
 
-function legalTypeShort(lt: string): string {
-  switch (lt) {
-    case LegalType.A_ASSET: return 'A'
-    case LegalType.E_ENTITY: return 'E'
-    case LegalType.L_LABOR: return 'L'
-    default: return lt
-  }
+// --- Country flag ---
+const COUNTRY_FLAG: Record<string, string> = {
+  VN: '🇻🇳', US: '🇺🇸', SG: '🇸🇬', JP: '🇯🇵', KR: '🇰🇷',
+  CROSS: '🌐', FOUNDER: '🏢', ANY: '🌐',
 }
 
-const TYPE_COLOR: Record<string, string> = {
-  A: 'oklch(0.50 0.120 262)',
-  E: 'oklch(0.48 0.110 155)',
-  L: 'oklch(0.52 0.120 40)',
+function countryFlag(c?: string | null) {
+  if (!c) return '🌐'
+  return COUNTRY_FLAG[c] || '🌐'
 }
 
-const COL_WIDTHS = ['130px', '1fr', '42px', '108px', '52px', '120px', '80px']
-const COLS = ['Mã', 'Tiêu đề', 'Type', 'Độ khẩn', 'L', 'PIC', 'DDL']
+// --- Legal type pill ---
+const TYPE_LABEL: Record<string, string> = {
+  A_ASSET: 'IP', E_ENTITY: 'Entity', L_LABOR: 'Labor',
+}
+const TYPE_COLOR: Record<string, { bg: string; text: string }> = {
+  A_ASSET: { bg: 'oklch(0.90 0.04 280)', text: 'oklch(0.42 0.14 280)' },
+  E_ENTITY: { bg: 'oklch(0.90 0.04 220)', text: 'oklch(0.38 0.14 220)' },
+  L_LABOR: { bg: 'oklch(0.93 0.06 60)', text: 'oklch(0.42 0.12 60)' },
+}
+const UT_COLOR: Record<string, { bg: string; text: string }> = {
+  UT1: { bg: 'oklch(0.93 0.04 25)', text: 'oklch(0.42 0.18 25)' },
+  UT2: { bg: 'oklch(0.93 0.05 55)', text: 'oklch(0.48 0.15 55)' },
+  UT3: { bg: 'oklch(0.90 0.04 145)', text: 'oklch(0.40 0.12 145)' },
+}
 
-export function QueueTable({ tasks: rawTasks, onRowClick }: QueueTableProps) {
-  const tasks = rawTasks ?? []
+// --- PIC avatar ---
+const PIC_COLORS: Record<string, string> = {
+  LyNT:     'oklch(0.68 0.17 330)',
+  TrangCTH: 'oklch(0.65 0.16 280)',
+  LinhDK:   'oklch(0.60 0.14 145)',
+  LinhNK:   'oklch(0.68 0.16 55)',
+  LinhLNP:  'oklch(0.62 0.15 220)',
+  TiepTA:   'oklch(0.58 0.14 145)',
+  TrungNV:  'oklch(0.62 0.13 100)',
+  HuongLT:  'oklch(0.68 0.14 60)',
+  MinhPT:   'oklch(0.65 0.14 195)',
+  LanNTH:   'oklch(0.65 0.15 310)',
+  DucNH:    'oklch(0.60 0.12 20)',
+}
 
-  if (tasks.length === 0) {
-    return (
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '64px 0',
-        color: 'var(--text-3)',
-      }}>
-        <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }}>⚖</div>
-        <p style={{ margin: 0, fontSize: 14, fontFamily: 'var(--font-body)' }}>Không có task nào</p>
-      </div>
-    )
-  }
+function picInitials(name?: string | null): string {
+  if (!name) return '?'
+  const words = name.trim().split(/\s+/)
+  if (words.length === 1) return words[0].substring(0, 2).toUpperCase()
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase()
+}
 
-  const gridTemplate = COL_WIDTHS.join(' ')
+function picColor(assignedTo?: string | null): string {
+  if (!assignedTo) return 'oklch(0.55 0.08 240)'
+  return PIC_COLORS[assignedTo] || 'oklch(0.60 0.12 240)'
+}
 
+function PicDot({ picName, assignedTo, size = 20 }: { picName?: string | null; assignedTo?: string | null; size?: number }) {
+  const initials = picInitials(picName)
+  const color = picColor(assignedTo)
   return (
     <div style={{
-      background: 'var(--s0)',
-      borderRadius: 10,
-      border: '1px solid var(--border)',
-      overflow: 'hidden',
+      width: size, height: size, borderRadius: '50%',
+      background: color, color: '#fff',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: size * 0.42, fontWeight: 700,
+      fontFamily: 'var(--font-display)', flexShrink: 0,
+      letterSpacing: '-0.02em',
     }}>
-      {/* Header */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: gridTemplate,
-        gap: 0,
-        padding: '9px 16px',
-        background: 'var(--s2)',
-        borderBottom: '1px solid var(--border)',
+      {initials}
+    </div>
+  )
+}
+
+function Pill({ children, bg, text }: { children: React.ReactNode; bg: string; text: string }) {
+  return (
+    <span style={{
+      fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4,
+      background: bg, color: text, letterSpacing: '0.3px',
+      fontFamily: 'var(--font-mono)',
+    }}>
+      {children}
+    </span>
+  )
+}
+
+// --- Group logic ---
+type Group = { label: string; icon: string; tasks: TSIExtended[] }
+
+function groupTasks(tasks: TSIExtended[]): Group[] {
+  const critical: TSIExtended[] = []
+  const inProgress: TSIExtended[] = []
+  const notStarted: TSIExtended[] = []
+  const done: TSIExtended[] = []
+
+  for (const t of tasks) {
+    const s = t.status as string
+    const u = t.urgency_level as string
+    if ((s === 'IN_PROGRESS' || s === 'WAITING_APPROVAL') && u === 'UT1') {
+      critical.push(t)
+    } else if (s === 'IN_PROGRESS' || s === 'WAITING_APPROVAL') {
+      inProgress.push(t)
+    } else if (s === 'NOT_START') {
+      notStarted.push(t)
+    } else {
+      done.push(t)
+    }
+  }
+
+  const groups: Group[] = []
+  if (critical.length) groups.push({ label: 'Critical', icon: '🚨', tasks: critical })
+  if (inProgress.length) groups.push({ label: 'In Progress', icon: '⚡', tasks: inProgress })
+  if (notStarted.length) groups.push({ label: 'Not Started', icon: '○', tasks: notStarted })
+  if (done.length) groups.push({ label: 'Completed', icon: '✓', tasks: done })
+  return groups
+}
+
+function GroupHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
+  return (
+    <div style={{
+      padding: '10px 20px 6px',
+      fontSize: 10, fontWeight: 700, textTransform: 'uppercase',
+      letterSpacing: '0.08em', color: 'var(--text-3)',
+      fontFamily: 'var(--font-mono)',
+      background: 'var(--s2)',
+      borderBottom: '1px solid var(--border)',
+      display: 'flex', alignItems: 'center', gap: 8,
+      position: 'sticky', top: 0, zIndex: 1,
+    }}>
+      <span>{icon}</span>
+      <span>{label}</span>
+      <span style={{
+        background: 'var(--border)', color: 'var(--text-2)',
+        padding: '1px 7px', borderRadius: 999, fontSize: 10,
       }}>
-        {COLS.map((col) => (
-          <div key={col} style={{
-            fontSize: 11,
-            fontFamily: 'var(--font-mono)',
-            fontWeight: 500,
-            color: 'var(--text-3)',
-            letterSpacing: '0.05em',
-            textTransform: 'uppercase',
-          }}>
-            {col}
-          </div>
-        ))}
+        {count}
+      </span>
+    </div>
+  )
+}
+
+function TaskRow({ task, selected, onClick }: { task: TSIExtended; selected: boolean; onClick: () => void }) {
+  const ut = task.urgency_level as string
+  const lt = task.legal_type as string
+  const cx = task.complexity_level as string
+  const utColors = UT_COLOR[ut] || UT_COLOR.UT3
+  const typeColors = TYPE_COLOR[lt] || { bg: 'var(--s2)', text: 'var(--text-2)' }
+
+  return (
+    <div
+      data-testid={`task-row-${task.tsi_id}`}
+      onClick={onClick}
+      style={{
+        padding: '12px 20px',
+        borderBottom: '1px solid var(--border)',
+        cursor: 'pointer',
+        transition: 'background 0.12s',
+        background: selected ? 'var(--brand-subtle)' : 'transparent',
+        position: 'relative',
+      }}
+      onMouseEnter={(e) => { if (!selected) (e.currentTarget as HTMLElement).style.background = 'var(--s2)' }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = selected ? 'var(--brand-subtle)' : 'transparent' }}
+    >
+      {selected && (
+        <div style={{
+          position: 'absolute', left: 0, top: 0, bottom: 0, width: 3,
+          background: 'var(--brand)',
+        }} />
+      )}
+
+      {/* Row 1: code + flag */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-3)', fontWeight: 500 }}>
+            {task.task_code_display || '—'}
+          </span>
+          {(task.status === TaskStatus.NOT_START) && (
+            <span style={{
+              fontSize: 9, fontWeight: 700, fontFamily: 'var(--font-mono)', letterSpacing: '0.06em',
+              color: 'var(--accent)', background: 'var(--accent-muted)',
+              padding: '1px 4px', borderRadius: 3,
+            }}>NEW</span>
+          )}
+        </div>
+        <span style={{ fontSize: 14, lineHeight: 1 }}>{countryFlag(task.country)}</span>
       </div>
 
-      {/* Rows */}
-      <div>
-        {tasks.map((task, idx) => {
-          const isLast = idx === tasks.length - 1
-          const typeShort = legalTypeShort(task.legal_type)
+      {/* Row 2: title */}
+      <div
+        data-testid={`task-title-${task.tsi_id}`}
+        style={{
+          fontSize: 13.5, fontWeight: selected ? 600 : 500,
+          color: 'var(--text-0)', lineHeight: 1.35,
+          fontFamily: 'var(--font-body)',
+          marginBottom: 8, letterSpacing: '-0.005em',
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        }}
+      >
+        {task.title}
+      </div>
 
-          return (
-            <div
-              key={task.tsi_id}
-              data-testid={`task-row-${task.tsi_id}`}
-              onClick={() => onRowClick?.(task)}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: gridTemplate,
-                gap: 0,
-                padding: '10px 16px',
-                borderBottom: isLast ? 'none' : '1px solid var(--border)',
-                cursor: 'pointer',
-                transition: 'background 0.1s',
-                alignItems: 'center',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--brand-subtle)' }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-            >
-              {/* Code */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 12,
-                  color: 'var(--text-2)',
-                  letterSpacing: '0.01em',
-                }}>
-                  {task.task_code_display || '—'}
-                </span>
-                {task.status === TaskStatus.NOT_START && (
-                  <span style={{
-                    fontSize: 9,
-                    fontWeight: 600,
-                    fontFamily: 'var(--font-mono)',
-                    letterSpacing: '0.06em',
-                    color: 'var(--accent)',
-                    background: 'var(--accent-muted)',
-                    padding: '1px 5px',
-                    borderRadius: 3,
-                  }}>
-                    NEW
-                  </span>
-                )}
-              </div>
+      {/* Row 3: pills + pic + deadline */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+        <Pill bg={utColors.bg} text={utColors.text}>{ut}</Pill>
+        <Pill bg="var(--s2)" text="var(--text-2)">{cx}</Pill>
+        <Pill bg={typeColors.bg} text={typeColors.text}>{TYPE_LABEL[lt] || lt}</Pill>
 
-              {/* Title */}
-              <div
-                data-testid={`task-title-${task.tsi_id}`}
-                style={{
-                  fontSize: 13.5,
-                  color: 'var(--text-0)',
-                  fontFamily: 'var(--font-body)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  paddingRight: 12,
-                }}
-              >
-                {task.title}
-              </div>
+        {/* PIC */}
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <PicDot picName={task.pic_name} assignedTo={task.assigned_to} size={18} />
+          <span style={{ fontSize: 11, color: 'var(--text-2)', whiteSpace: 'nowrap', maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {task.pic_name || '—'}
+          </span>
+        </div>
 
-              {/* Type */}
-              <div data-testid={`task-type-${task.tsi_id}`} style={{ display: 'flex', alignItems: 'center' }}>
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: TYPE_COLOR[typeShort] || 'var(--text-2)',
-                  letterSpacing: '0.04em',
-                }}>
-                  {typeShort}
-                </span>
-              </div>
-
-              {/* Urgency */}
-              <div data-testid={`task-ut-${task.tsi_id}`}>
-                <UrgencyBadge level={task.urgency_level as UrgencyLevel} />
-              </div>
-
-              {/* Complexity */}
-              <div data-testid={`task-l-${task.tsi_id}`} style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'var(--text-2)',
-              }}>
-                {task.complexity_level || '—'}
-              </div>
-
-              {/* PIC */}
-              <div data-testid={`task-pic-${task.tsi_id}`} style={{
-                fontSize: 12.5,
-                color: task.pic_name ? 'var(--text-1)' : 'var(--text-3)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
-                {task.pic_name || '—'}
-              </div>
-
-              {/* DDL */}
-              <div data-testid={`task-ddl-${task.tsi_id}`}>
-                {task.due_date ? <DateCountdown dueDate={task.due_date} /> : <span style={{ color: 'var(--text-3)', fontSize: 12 }}>—</span>}
-              </div>
-            </div>
-          )
-        })}
+        {/* Deadline */}
+        {task.due_date && (
+          <span data-testid={`task-ddl-${task.tsi_id}`}>
+            <DateCountdown dueDate={task.due_date} compact />
+          </span>
+        )}
       </div>
     </div>
   )
 }
+
+// --- Skeleton loader ---
+export function QueueSkeleton() {
+  return (
+    <div>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+            <div style={{ width: 52, height: 10, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+            <div style={{ width: 20, height: 14, borderRadius: 3, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+          </div>
+          <div style={{ width: '75%', height: 13, borderRadius: 4, marginBottom: 8, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ width: 30, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+            <div style={{ width: 24, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+            <div style={{ width: 36, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+          </div>
+        </div>
+      ))}
+      <style>{`@keyframes shimmer{0%{opacity:1}50%{opacity:0.4}100%{opacity:1}}`}</style>
+    </div>
+  )
+}
+
+export function QueueTable({ tasks: rawTasks, onRowClick, selectedTaskId }: QueueTableProps) {
+  const tasks = rawTasks ?? []
+
+  if (tasks.length === 0) {
+    return null // parent handles empty state
+  }
+
+  const groups = groupTasks(tasks)
+
+  return (
+    <div>
+      {groups.map((group) => (
+        <div key={group.label}>
+          <GroupHeader icon={group.icon} label={group.label} count={group.tasks.length} />
+          {group.tasks.map((task) => (
+            <TaskRow
+              key={task.tsi_id}
+              task={task}
+              selected={task.tsi_id === selectedTaskId}
+              onClick={() => onRowClick?.(task)}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export { PicDot, picColor, picInitials }

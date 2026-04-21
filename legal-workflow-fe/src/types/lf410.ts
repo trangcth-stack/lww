@@ -36,6 +36,7 @@ export enum RequestChannel {
 export enum TaskStatus {
   NOT_START = 'NOT_START',
   IN_PROGRESS = 'IN_PROGRESS',
+  WAITING_APPROVAL = 'WAITING_APPROVAL',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
   PENDING_APPROVAL = 'PENDING_APPROVAL',
@@ -120,6 +121,7 @@ export interface TSIExtended {
   vendor_used?: string | null
   cancel_reason?: string | null
   task_code_display: string
+  country?: string | null
 }
 
 export interface TodoItem {

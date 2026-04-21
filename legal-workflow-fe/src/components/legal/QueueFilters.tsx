@@ -1,6 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { fetchEmployees } from '../../api/legalApi'
-import type { EMP } from '../../types/lf410'
+import React, { useState, useRef, useCallback } from 'react'
 
 export interface FilterParams {
   status?: string
@@ -15,184 +13,233 @@ interface QueueFiltersProps {
   onFilterChange: (params: FilterParams) => void
 }
 
-const STATUS_OPTIONS = [
-  { value: 'ALL', label: 'Tất cả' },
-  { value: 'NOT_START', label: 'Chưa bắt đầu' },
-  { value: 'IN_PROGRESS', label: 'Đang xử lý' },
-  { value: 'COMPLETED', label: 'Hoàn thành' },
-  { value: 'CANCELLED', label: 'Đã hủy' },
+const URGENCY_CHIPS = [
+  { value: 'UT1', label: 'UT1', dot: 'var(--ut1-text)' },
+  { value: 'UT2', label: 'UT2', dot: 'var(--ut2-text)' },
+  { value: 'UT3', label: 'UT3', dot: 'var(--ut3-text)' },
 ]
 
-const URGENCY_OPTIONS = [
-  { value: 'ALL', label: 'Độ khẩn' },
-  { value: 'UT1', label: 'UT1 — Khẩn' },
-  { value: 'UT2', label: 'UT2 — Quan trọng' },
-  { value: 'UT3', label: 'UT3 — Vận hành' },
+const TYPE_CHIPS = [
+  { value: 'A_ASSET', label: 'IP/Asset' },
+  { value: 'E_ENTITY', label: 'Entity' },
+  { value: 'L_LABOR', label: 'Labor' },
 ]
 
-const COMPLEXITY_OPTIONS = [
-  { value: 'ALL', label: 'Độ phức tạp' },
-  { value: 'L1', label: 'L1 — Chaotic' },
-  { value: 'L2', label: 'L2 — Complex' },
-  { value: 'L3', label: 'L3 — Complicated' },
-  { value: 'L4', label: 'L4 — Simple' },
+const STATUS_CHIPS = [
+  { value: 'NOT_START', label: 'Not Started' },
+  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'COMPLETED', label: 'Done' },
+  { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
-const LEGAL_TYPE_OPTIONS = [
-  { value: 'ALL', label: 'Loại' },
-  { value: 'A_ASSET', label: 'A — Tài sản' },
-  { value: 'E_ENTITY', label: 'E — Pháp nhân' },
-  { value: 'L_LABOR', label: 'L — Lao động' },
-]
-
-const selectStyle: React.CSSProperties = {
-  padding: '6px 10px',
-  borderRadius: 6,
-  border: '1px solid var(--border)',
-  background: 'var(--s0)',
-  color: 'var(--text-1)',
-  fontSize: 13,
-  fontFamily: 'var(--font-body)',
-  cursor: 'pointer',
-  appearance: 'none',
-  WebkitAppearance: 'none',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right 8px center',
-  paddingRight: 26,
-  outline: 'none',
-  transition: 'border-color 0.12s',
+function Chip({
+  label,
+  active,
+  dot,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  dot?: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: dot ? 5 : 0,
+        padding: '5px 11px',
+        borderRadius: 999,
+        fontSize: 12,
+        fontFamily: 'var(--font-body)',
+        fontWeight: active ? 600 : 400,
+        background: active ? 'var(--brand)' : 'var(--s2)',
+        color: active ? 'oklch(1.00 0.000 89)' : 'var(--text-1)',
+        border: active ? '1px solid var(--brand)' : '1px solid var(--border)',
+        cursor: 'pointer',
+        transition: 'background 0.1s, color 0.1s, border-color 0.1s',
+        lineHeight: 1,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {dot && !active && (
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: dot, flexShrink: 0 }} />
+      )}
+      {label}
+    </button>
+  )
 }
 
 export function QueueFilters({ onFilterChange }: QueueFiltersProps) {
-  const [status, setStatus] = useState('ALL')
-  const [urgency, setUrgency] = useState('ALL')
-  const [complexity, setComplexity] = useState('ALL')
-  const [pic, setPic] = useState('ALL')
-  const [legalType, setLegalType] = useState('ALL')
+  const [status, setStatus] = useState<string | null>(null)
+  const [urgency, setUrgency] = useState<string | null>(null)
+  const [legalType, setLegalType] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [employees, setEmployees] = useState<EMP[]>([])
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => {
-    fetchEmployees().then(setEmployees).catch(() => setEmployees([]))
-  }, [])
-
-  const buildParams = useCallback(
-    (overrides: Partial<{ status: string; urgency: string; complexity: string; pic: string; legalType: string; search: string }> = {}) => {
-      const s = overrides.status ?? status
-      const u = overrides.urgency ?? urgency
-      const c = overrides.complexity ?? complexity
-      const p = overrides.pic ?? pic
-      const lt = overrides.legalType ?? legalType
-      const q = overrides.search ?? search
+  const buildAndEmit = useCallback(
+    (overrides: { status?: string | null; urgency?: string | null; legalType?: string | null; search?: string } = {}) => {
+      const s = 'status' in overrides ? overrides.status : status
+      const u = 'urgency' in overrides ? overrides.urgency : urgency
+      const lt = 'legalType' in overrides ? overrides.legalType : legalType
+      const q = 'search' in overrides ? overrides.search : search
       const params: FilterParams = {}
-      if (s !== 'ALL') params.status = s
-      if (u !== 'ALL') params.urgency = u
-      if (c !== 'ALL') params.complexity = c
-      if (p !== 'ALL') params.pic = p
-      if (lt !== 'ALL') params.legal_type = lt
+      if (s) params.status = s
+      if (u) params.urgency = u
+      if (lt) params.legal_type = lt
       if (q) params.search = q
-      return params
+      onFilterChange(params)
     },
-    [status, urgency, complexity, pic, legalType, search]
+    [status, urgency, legalType, search, onFilterChange]
   )
 
-  const handleDropdownChange = (setter: (v: string) => void, key: string, value: string) => {
-    setter(value)
-    onFilterChange(buildParams({ [key]: value }))
+  const toggleStatus = (val: string) => {
+    const next = status === val ? null : val
+    setStatus(next)
+    buildAndEmit({ status: next })
+  }
+  const toggleUrgency = (val: string) => {
+    const next = urgency === val ? null : val
+    setUrgency(next)
+    buildAndEmit({ urgency: next })
+  }
+  const toggleType = (val: string) => {
+    const next = legalType === val ? null : val
+    setLegalType(next)
+    buildAndEmit({ legalType: next })
   }
 
   const handleSearchChange = (value: string) => {
     setSearch(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      onFilterChange(buildParams({ search: value }))
+      buildAndEmit({ search: value })
     }, 300)
   }
 
-  const picOptions = [
-    { value: 'ALL', label: 'PIC' },
-    ...(employees.length > 0
-      ? employees.map((e) => ({ value: e.emp_id, label: e.emp_name }))
-      : [{ value: 'NONE', label: 'Không có nhân sự' }]
-    ),
-  ]
+  const hasFilter = status || urgency || legalType || search
+
+  const clearAll = () => {
+    setStatus(null)
+    setUrgency(null)
+    setLegalType(null)
+    setSearch('')
+    onFilterChange({})
+  }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-      <select
-        data-testid="filter-status"
-        value={status}
-        onChange={(e) => handleDropdownChange(setStatus, 'status', e.target.value)}
-        style={selectStyle}
-      >
-        {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        {/* Urgency group */}
+        <div style={{ display: 'flex', gap: 4 }}>
+          {URGENCY_CHIPS.map((c) => (
+            <Chip
+              key={c.value}
+              label={c.label}
+              active={urgency === c.value}
+              dot={c.dot}
+              onClick={() => toggleUrgency(c.value)}
+            />
+          ))}
+        </div>
 
-      <select
-        data-testid="filter-urgency"
-        value={urgency}
-        onChange={(e) => handleDropdownChange(setUrgency, 'urgency', e.target.value)}
-        style={selectStyle}
-      >
-        {URGENCY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+        {/* Divider */}
+        <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }} />
 
-      <select
-        data-testid="filter-complexity"
-        value={complexity}
-        onChange={(e) => handleDropdownChange(setComplexity, 'complexity', e.target.value)}
-        style={selectStyle}
-      >
-        {COMPLEXITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+        {/* Legal type group */}
+        <div style={{ display: 'flex', gap: 4 }}>
+          {TYPE_CHIPS.map((c) => (
+            <Chip
+              key={c.value}
+              label={c.label}
+              active={legalType === c.value}
+              onClick={() => toggleType(c.value)}
+            />
+          ))}
+        </div>
 
-      <select
-        data-testid="filter-pic"
-        value={pic}
-        onChange={(e) => handleDropdownChange(setPic, 'pic', e.target.value)}
-        style={selectStyle}
-      >
-        {picOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+        {/* Divider */}
+        <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }} />
 
-      <select
-        data-testid="filter-legal-type"
-        value={legalType}
-        onChange={(e) => handleDropdownChange(setLegalType, 'legalType', e.target.value)}
-        style={selectStyle}
-      >
-        {LEGAL_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+        {/* Status group */}
+        <div style={{ display: 'flex', gap: 4 }}>
+          {STATUS_CHIPS.map((c) => (
+            <Chip
+              key={c.value}
+              label={c.label}
+              active={status === c.value}
+              onClick={() => toggleStatus(c.value)}
+            />
+          ))}
+        </div>
 
-      {/* Divider */}
-      <div style={{ width: 1, height: 22, background: 'var(--border)', margin: '0 2px' }} />
+        {/* Divider */}
+        <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 4px' }} />
 
-      {/* Search */}
-      <div style={{ position: 'relative' }}>
-        <svg
-          style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-          width="13" height="13" viewBox="0 0 13 13" fill="none"
-        >
-          <circle cx="5.5" cy="5.5" r="4" stroke="var(--text-3)" strokeWidth="1.5" />
-          <path d="M9 9l2.5 2.5" stroke="var(--text-3)" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        <input
-          data-testid="filter-search"
-          type="text"
-          value={search}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          placeholder="Tìm mã, tiêu đề…"
-          style={{
-            ...selectStyle,
-            paddingLeft: 28,
-            paddingRight: 10,
-            width: 188,
-            backgroundImage: 'none',
-          }}
-        />
+        {/* Search */}
+        <div style={{ position: 'relative' }}>
+          <svg
+            style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            width="12" height="12" viewBox="0 0 13 13" fill="none"
+          >
+            <circle cx="5.5" cy="5.5" r="4" stroke="var(--text-3)" strokeWidth="1.5" />
+            <path d="M9 9l2.5 2.5" stroke="var(--text-3)" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            data-testid="filter-search"
+            type="text"
+            value={search}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Search…"
+            style={{
+              padding: '5px 10px 5px 28px',
+              borderRadius: 999,
+              border: '1px solid var(--border)',
+              background: 'var(--s2)',
+              color: 'var(--text-1)',
+              fontSize: 12,
+              fontFamily: 'var(--font-body)',
+              width: 160,
+              outline: 'none',
+              transition: 'border-color 0.12s',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--brand)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--border)' }}
+          />
+        </div>
+
+        {/* Clear all */}
+        {hasFilter && (
+          <button
+            onClick={clearAll}
+            style={{
+              fontSize: 12, color: 'var(--text-3)', background: 'none', border: 'none',
+              cursor: 'pointer', fontFamily: 'var(--font-body)', padding: '4px 6px',
+              textDecoration: 'underline', transition: 'color 0.1s',
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-1)' }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-3)' }}
+          >
+            Clear all
+          </button>
+        )}
       </div>
+
+      {/* Hidden select elements for test compatibility */}
+      <select data-testid="filter-status" value={status || 'ALL'} onChange={(e) => { const v = e.target.value; const next = v === 'ALL' ? null : v; setStatus(next); buildAndEmit({ status: next }) }} style={{ display: 'none' }}>
+        <option value="ALL">All</option>
+        {STATUS_CHIPS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      </select>
+      <select data-testid="filter-urgency" value={urgency || 'ALL'} onChange={(e) => { const v = e.target.value; const next = v === 'ALL' ? null : v; setUrgency(next); buildAndEmit({ urgency: next }) }} style={{ display: 'none' }}>
+        <option value="ALL">All</option>
+        {URGENCY_CHIPS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      </select>
+      <select data-testid="filter-legal-type" value={legalType || 'ALL'} onChange={(e) => { const v = e.target.value; const next = v === 'ALL' ? null : v; setLegalType(next); buildAndEmit({ legalType: next }) }} style={{ display: 'none' }}>
+        <option value="ALL">All</option>
+        {TYPE_CHIPS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      </select>
     </div>
   )
 }

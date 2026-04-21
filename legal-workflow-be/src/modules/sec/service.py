@@ -62,6 +62,12 @@ class MockPermissionService:
             cdt_allowed="AllCDT", krf_level=7, cdt_1="HQ1",
             cdt="SHQ1_Headquarters1 I TTE_Tech I I TTES_Legal", role_legal="Approver",
         ),
+        SecPermission(
+            emp_code="HuongLT", emp_name="Le Thi Huong", google_email="huonglt@apero.vn",
+            empgrade="LX2", empsec=SecLevel.SEC2, pt_allowed="MyPT",
+            cdt_allowed="MyCDT", krf_level=3, cdt_1="HQ1",
+            cdt="SHQ1_Headquarters1 I TTE_Tech I I TTES_Legal", role_legal="User",
+        ),
     ] + EXCEPTION_USERS
 
     def get_by_email(self, email: str) -> Optional[SecPermission]:

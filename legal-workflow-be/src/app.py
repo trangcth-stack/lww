@@ -125,6 +125,7 @@ def create_app() -> FastAPI:
     from src.modules.vgt.router import router as vgt_router
     from src.modules.legal.router import router as legal_router
     from src.modules.manager_triage.router import router as manager_triage_router
+    from src.modules.legal.kanban_router import router as kanban_router
 
     app.include_router(tst_router)
     app.include_router(tnt_router)
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
     app.include_router(notify_router)
     app.include_router(legal_router)  # Before wrp_router: /weekly/draft must match before /weekly/{wrp_id}
     app.include_router(manager_triage_router)
+    app.include_router(kanban_router)
     app.include_router(wrp_router)
 
     # --- Serve FE static build (if available) ---

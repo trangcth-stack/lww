@@ -16,6 +16,7 @@ import { DailyReviewPage } from './pages/legal/DailyReviewPage'
 import { WeeklyReportPage } from './pages/legal/WeeklyReportPage'
 import { VoiTongPage } from './pages/legal/VoiTongPage'
 import { ARLConfigPage } from './pages/legal/ARLConfigPage'
+import { ManagerTriagePage } from './pages/legal/ManagerTriagePage'
 import { useAuthStore } from './stores/auth.store'
 
 function App() {
@@ -50,6 +51,7 @@ function App() {
               <Route path="weekly-report" element={<WeeklyReportPage />} />
               <Route path="voi-tong" element={<VoiTongPage />} />
               <Route path="config/assignment-rules" element={<ARLConfigPage />} />
+              <Route path="manager-triage" element={<ManagerTriagePage />} />
             </Route>
             <Route path="/login" element={<Navigate to="/legal/queue" replace />} />
             <Route path="*" element={<Navigate to="/legal/queue" replace />} />

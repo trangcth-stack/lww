@@ -52,23 +52,28 @@ async def list_lf410_tasks(
         cursor = db.cursor()
 
         # Only show LF410 tasks (those with urgency_level set)
-        query = "SELECT * FROM tsi WHERE urgency_level IS NOT NULL"
+        query = """
+            SELECT t.*, e.emp_name as pic_name
+            FROM tsi t
+            LEFT JOIN emp e ON t.assigned_to = e.emp_id OR t.assigned_to = e.emp_code
+            WHERE t.urgency_level IS NOT NULL
+        """
         params = []
 
         if status:
-            query += " AND status = ?"
+            query += " AND t.status = ?"
             params.append(status)
         if urgency_level:
-            query += " AND urgency_level = ?"
+            query += " AND t.urgency_level = ?"
             params.append(urgency_level)
         if legal_type:
-            query += " AND legal_type = ?"
+            query += " AND t.legal_type = ?"
             params.append(legal_type)
         if assigned_to:
-            query += " AND assigned_to = ?"
+            query += " AND t.assigned_to = ?"
             params.append(assigned_to)
 
-        query += " ORDER BY created_at DESC"
+        query += " ORDER BY t.urgency_level ASC, t.due_date ASC NULLS LAST, t.created_at DESC"
         cursor.execute(query, params)
         rows = cursor.fetchall()
 

@@ -314,3 +314,98 @@ export async function fetchTST(level?: number): Promise<Array<{ tst_id: string; 
   const result = unwrap<unknown>(data)
   return Array.isArray(result) ? result : []
 }
+
+// --- VGT-01 Manager Triage ---
+
+export interface TriageCard {
+  tsi_id: string
+  tsi_code: string
+  title: string
+  urgency_level: 'UT1' | 'UT2' | 'UT3'
+  status: string
+  due_date: string | null
+  assigned_to: string | null
+  pic_name: string
+  days_remaining: number | null
+  task_code: string
+  triage_title: string
+  urgency_note: string
+  stakes_summary: string
+  awaiting_approval_since: string | null
+}
+
+export interface BatchApproveResult {
+  approved: string[]
+  skipped: string[]
+  failed: string[]
+}
+
+export interface VacationModeStatus {
+  active: boolean
+  until: string | null
+  default_delegate_emp_id: string | null
+}
+
+/** GET /api/legal/manager/triage — COO triage queue */
+export async function fetchTriageQueue(): Promise<TriageCard[]> {
+  const { data } = await api.get('/api/legal/manager/triage')
+  const result = unwrap<unknown>(data)
+  return Array.isArray(result) ? result : []
+}
+
+/** POST /api/legal/manager/batch-approve — Batch approve tasks */
+export async function batchApprove(tsiIds: string[], notes?: string): Promise<BatchApproveResult> {
+  const { data } = await api.post('/api/legal/manager/batch-approve', { tsi_ids: tsiIds, notes })
+  const raw = data as Record<string, unknown>
+  const result = (raw?.data ?? raw) as Record<string, unknown>
+  return {
+    approved: (result.approved as string[]) ?? [],
+    skipped: (result.skipped as string[]) ?? [],
+    failed: (result.failed as string[]) ?? [],
+  }
+}
+
+/** POST /api/legal/manager/tsi/{id}/delegate-approve — Delegate to Legal Manager */
+export async function delegateApprove(tsiId: string, delegateTo: string, notes?: string): Promise<void> {
+  await api.post(`/api/legal/manager/tsi/${tsiId}/delegate-approve`, { delegate_to: delegateTo, notes })
+}
+
+/** POST /api/legal/manager/tsi/{id}/extend-deadline — Extend deadline */
+export async function extendDeadlineManager(tsiId: string, newDueDate: string, reason?: string): Promise<void> {
+  await api.post(`/api/legal/manager/tsi/${tsiId}/extend-deadline`, { new_due_date: newDueDate, reason })
+}
+
+/** GET /api/legal/manager/system/vacation-mode */
+export async function getVacationMode(): Promise<VacationModeStatus> {
+  const { data } = await api.get('/api/legal/manager/system/vacation-mode')
+  return unwrap<VacationModeStatus>(data)
+}
+
+/** POST /api/legal/manager/system/vacation-mode */
+export async function setVacationMode(until: string | null): Promise<VacationModeStatus> {
+  const { data } = await api.post('/api/legal/manager/system/vacation-mode', { until })
+  return unwrap<VacationModeStatus>(data)
+}
+
+// --- Kanban Move ---
+
+export interface KanbanMoveResult {
+  ok: boolean
+  tsi_id: string
+  task_code: string
+  old_status: string
+  new_status: string
+}
+
+/** POST /api/legal/kanban/tsi/{id}/move — Move task to new Kanban column */
+export async function kanbanMove(
+  tsiId: string,
+  newStatus: string,
+  note?: string,
+): Promise<KanbanMoveResult> {
+  const { data } = await api.post(`/api/legal/kanban/tsi/${tsiId}/move`, {
+    new_status: newStatus,
+    note,
+  })
+  return unwrap<KanbanMoveResult>(data)
+}

@@ -5,7 +5,7 @@ function getDaysRemaining(dueDate: string): number {
   return Math.ceil(diff / (1000 * 60 * 60 * 24))
 }
 
-export function DateCountdown({ dueDate }: { dueDate: string }) {
+export function DateCountdown({ dueDate, compact: _compact }: { dueDate: string; compact?: boolean }) {
   const days = getDaysRemaining(dueDate)
 
   let color = 'var(--text-2)'
