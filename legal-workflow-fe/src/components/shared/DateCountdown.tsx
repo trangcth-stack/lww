@@ -5,7 +5,7 @@ function getDaysRemaining(dueDate: string): number {
   return Math.ceil(diff / (1000 * 60 * 60 * 24))
 }
 
-export function DateCountdown({ dueDate, compact: _compact }: { dueDate: string; compact?: boolean }) {
+export function DateCountdown({ dueDate, compact: _compact, hideOverdue }: { dueDate: string; compact?: boolean; hideOverdue?: boolean }) {
   const days = getDaysRemaining(dueDate)
 
   let color = 'var(--text-2)'
@@ -13,9 +13,15 @@ export function DateCountdown({ dueDate, compact: _compact }: { dueDate: string;
   let text = `${days}d`
 
   if (days <= 0) {
-    color = 'var(--ut1-text)'
-    fontWeight = 700
-    text = 'OVERDUE'
+    if (hideOverdue) {
+      color = 'var(--text-3)'
+      fontWeight = 400
+      text = `${Math.abs(days)}d ago`
+    } else {
+      color = 'var(--ut1-text)'
+      fontWeight = 700
+      text = 'OVERDUE'
+    }
   } else if (days <= 2) {
     color = 'var(--ut1-text)'
     fontWeight = 600

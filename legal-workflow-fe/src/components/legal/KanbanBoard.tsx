@@ -96,6 +96,7 @@ function KanbanCard({ task, selected, onClick, onMoveRequest }: {
   const utColors = UT_COLOR[ut] || UT_COLOR.UT3
   const typeColors = TYPE_COLOR[lt] || { bg: 'var(--s2)', text: 'var(--text-2)' }
   const isNew = task.status === TaskStatus.NOT_START
+  const isTerminal = task.status === 'COMPLETED' || task.status === 'CANCELLED'
   const moveButtons = MOVE_BUTTONS[task.status as string] ?? []
 
   const handleMove = async (e: React.MouseEvent, newStatus: string) => {
@@ -120,6 +121,7 @@ function KanbanCard({ task, selected, onClick, onMoveRequest }: {
         position: 'relative',
         overflow: 'hidden',
         opacity: moving ? 0.7 : 1,
+        flexShrink: 0,
       }}
       onMouseEnter={(e) => {
         if (!selected) (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 8px oklch(0.18 0.018 89 / 0.08)'
@@ -174,7 +176,7 @@ function KanbanCard({ task, selected, onClick, onMoveRequest }: {
         <PicDot picName={task.pic_name} assignedTo={task.assigned_to} size={16} />
         {task.due_date && (
           <span style={{ flexShrink: 0 }}>
-            <DateCountdown dueDate={task.due_date} compact />
+            <DateCountdown dueDate={task.due_date} compact hideOverdue={isTerminal} />
           </span>
         )}
       </div>
