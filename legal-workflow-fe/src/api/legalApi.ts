@@ -120,9 +120,20 @@ export async function fetchDailyReview(date?: string): Promise<DailyReviewRespon
     ut1_tasks: (raw.urgent_tasks as TSIExtended[]) ?? [],
     deadline_tasks: (raw.approaching_deadline as TSIExtended[]) ?? [],
     overdue_tasks: (raw.overdue_tasks as TSIExtended[]) ?? [],
-    blocker_tasks: (raw.stale_blockers as DailyReviewResponse['blocker_tasks']) ?? [],
+    blocker_tasks: normalizeBlockerTasks(raw.stale_blockers),
     workload: normalizeWorkload(raw.workload_by_employee),
   }
+}
+
+/** Normalize stale_blockers list — BE uses tsi_title, blocker_age_days, reported_at */
+function normalizeBlockerTasks(raw: unknown): DailyReviewResponse['blocker_tasks'] {
+  if (!raw || !Array.isArray(raw)) return []
+  return (raw as Record<string, unknown>[]).map((item) => ({
+    tsi_id: (item.tsi_id as string) ?? '',
+    title: (item.tsi_title as string) ?? (item.title as string) ?? '',
+    blocker_since: (item.reported_at as string) ?? undefined,
+    blocker_days: (item.blocker_age_days as number) ?? undefined,
+  })) as DailyReviewResponse['blocker_tasks']
 }
 
 /** Normalize workload_by_employee dict → array */
