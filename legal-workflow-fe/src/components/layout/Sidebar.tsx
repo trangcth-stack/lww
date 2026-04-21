@@ -1,18 +1,17 @@
 import { NavLink } from 'react-router-dom'
 import { useAuthStore } from '../../stores/auth.store'
 
+// LF410 nav items — All Legal users
 const commonMenuItems = [
-  { path: '/legal', label: 'Dashboard', icon: '📊' },
-  { path: '/legal/tasks', label: 'My Tasks', icon: '📋' },
-  { path: '/legal/tasks/new', label: 'Create Task', icon: '➕' },
+  { path: '/legal/queue', label: 'NOWA200 Queue', icon: '📑' },
+  { path: '/legal/weekly-report', label: 'Weekly Report', icon: '📝' },
 ]
 
-const adminMenuItems = [
-  { path: '/legal/config/tst', label: 'Config TST', icon: '🔧' },
-  { path: '/legal/config/filters', label: 'Filters', icon: '🔍' },
-  { path: '/legal/reports/sla', label: 'SLA Report', icon: '⏱️' },
-  { path: '/legal/reports/workload', label: 'Workload', icon: '📈' },
-  { path: '/legal/settings', label: 'Settings', icon: '⚙️' },
+// LF410 nav items — LEGAL_MANAGER only
+const lf410ManagerItems = [
+  { path: '/legal/daily-review', label: 'Daily Review', icon: '📅' },
+  { path: '/legal/voi-tong', label: 'Voi Tổng', icon: '🎯' },
+  { path: '/legal/config/assignment-rules', label: 'Assignment Rules', icon: '⚖️' },
 ]
 
 const SEC_BADGE_COLORS: Record<string, string> = {
@@ -26,6 +25,8 @@ export function Sidebar() {
   const { user, clearAuth } = useAuthStore()
   const empsec = user?.empsec || 'SEC1'
   const isAdmin = empsec === 'SEC4' || user?.role === 'ADMIN'
+  // BE SEC service returns 'Approver' for Legal Manager role
+  const isLegalManager = user?.role_legal === 'LEGAL_MANAGER' || user?.role_legal === 'Approver'
   const displayName = user?.emp_name || 'User'
 
   return (
@@ -36,7 +37,7 @@ export function Sidebar() {
 
       <nav className="flex-1 px-2 py-2 overflow-y-auto">
         <ul className="space-y-0.5">
-          {[...commonMenuItems, ...(isAdmin ? adminMenuItems : [])].map((item) => (
+          {[...commonMenuItems, ...(isLegalManager ? lf410ManagerItems : [])].map((item) => (
             <li key={item.path}>
               <NavLink
                 to={item.path}
@@ -79,5 +80,5 @@ export function Sidebar() {
   )
 }
 
-const menuItems = [...commonMenuItems, ...adminMenuItems]
+const menuItems = [...commonMenuItems, ...lf410ManagerItems]
 export { menuItems }

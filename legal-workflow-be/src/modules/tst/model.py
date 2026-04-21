@@ -17,6 +17,8 @@ class TST(BaseModel):
     is_active: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+    # VGT-01: COO triage card template (JSON string with title, urgency_note, stakes_template)
+    manager_context: Optional[str] = None
 
     @field_validator("tst_level")
     @classmethod

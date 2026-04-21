@@ -6,10 +6,13 @@ import api from '../services/api'
 const CID = '21672960606-1ksk32rpsm8sga0enpt44ul3bhnbhrm5.apps.googleusercontent.com'
 
 const DEVS = [
-  { email: 'trangph@apero.vn', label: 'TrangPH', sec: 'SEC1', desc: 'User - MyPT - MyCDT', grad: 'from-blue-500 to-blue-700', bg: 'bg-blue-500' },
-  { email: 'oainv@apero.vn', label: 'OaiNV', sec: 'SEC2', desc: 'Trainer - AllPT - CDTParent', grad: 'from-amber-500 to-amber-700', bg: 'bg-amber-500' },
-  { email: 'giangpnt@apero.vn', label: 'GiangPNT', sec: 'SEC3', desc: 'Manager - AllPT - MyCDT', grad: 'from-purple-500 to-purple-700', bg: 'bg-purple-500' },
-  { email: 'hoangdnh@apero.vn', label: 'HoangDNH', sec: 'SEC4', desc: 'Admin - AllPT - AllCDT', grad: 'from-emerald-500 to-emerald-700', bg: 'bg-emerald-500' },
+  // Legal team accounts (LF410)
+  { email: 'tiepta@apero.vn', label: 'TiepTA', sec: 'SEC4', desc: 'Legal Manager — Full access', grad: 'from-emerald-500 to-emerald-700', bg: 'bg-emerald-500' },
+  { email: 'trungnv@apero.vn', label: 'TrungNV', sec: 'SEC3', desc: 'Legal Staff — Task PIC', grad: 'from-purple-500 to-purple-700', bg: 'bg-purple-500' },
+  { email: 'huonglt@apero.vn', label: 'HuongLT', sec: 'SEC2', desc: 'Legal Intern — Basic tasks', grad: 'from-amber-500 to-amber-700', bg: 'bg-amber-500' },
+  // Legacy FPS accounts (LF2)
+  { email: 'trangph@apero.vn', label: 'TrangPH', sec: 'SEC1', desc: 'FPS User', grad: 'from-blue-500 to-blue-700', bg: 'bg-blue-500' },
+  { email: 'hoangdnh@apero.vn', label: 'HoangDNH', sec: 'SEC4', desc: 'FPS Admin', grad: 'from-gray-500 to-gray-700', bg: 'bg-gray-500' },
 ]
 
 declare global { interface Window { google: any } }
@@ -32,7 +35,7 @@ export function LoginPage() {
       empsec: u.empsec, pt_allowed: u.pt_allowed, cdt_allowed: u.cdt_allowed,
       krf_level: u.krf_level, cdt_1: u.cdt_1, role_legal: u.role_legal, google_email: u.google_email,
     })
-    nav('/legal')
+    nav('/legal/queue')
   }
 
   useEffect(() => {

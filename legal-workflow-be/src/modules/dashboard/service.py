@@ -25,7 +25,8 @@ def _get_latest_status(root_tsi, all_tsis):
 def get_dashboard_data(emp_code=None, role=None):
     """Dashboard counts based on L1 root tasks only (consistent with My Tasks)."""
     all_tsis = tsi_repository.get_all()
-    root_tsis = [t for t in all_tsis if t.my_parent_task is None]
+    # Only LF2 tasks (exclude LF410 which have urgency_level set)
+    root_tsis = [t for t in all_tsis if t.my_parent_task is None and not getattr(t, "urgency_level", None)]
 
 
     # Role-scoped filtering (non-admin sees only their tasks)
