@@ -8,7 +8,7 @@ const CID = '21672960606-1ksk32rpsm8sga0enpt44ul3bhnbhrm5.apps.googleusercontent
 const DEVS = [
   // Legal team accounts (LF410)
   { email: 'tiepta@apero.vn', label: 'TiepTA', sec: 'SEC4', desc: 'Legal Manager — Full access', grad: 'from-emerald-500 to-emerald-700', bg: 'bg-emerald-500' },
-  { email: 'trungnv@apero.vn', label: 'TrungNV', sec: 'SEC3', desc: 'Legal Staff — Task PIC', grad: 'from-purple-500 to-purple-700', bg: 'bg-purple-500' },
+  { email: 'trungnv1@apero.vn', label: 'TrungNV', sec: 'SEC4', desc: 'COO — Legal Oversight', grad: 'from-purple-500 to-purple-700', bg: 'bg-purple-500' },
   { email: 'huonglt@apero.vn', label: 'HuongLT', sec: 'SEC2', desc: 'Legal Intern — Basic tasks', grad: 'from-amber-500 to-amber-700', bg: 'bg-amber-500' },
   // Legacy FPS accounts (LF2)
   { email: 'trangph@apero.vn', label: 'TrangPH', sec: 'SEC1', desc: 'FPS User', grad: 'from-blue-500 to-blue-700', bg: 'bg-blue-500' },
