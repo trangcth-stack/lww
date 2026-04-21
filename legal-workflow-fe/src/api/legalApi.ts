@@ -307,10 +307,10 @@ export async function fetchEmployees(): Promise<EMP[]> {
   return Array.isArray(result) ? result : []
 }
 
-/** GET /api/legal/tst/ — Task types */
+/** GET /api/legal/config/tst/ — Task types */
 export async function fetchTST(level?: number): Promise<Array<{ tst_id: string; name: string; level: number }>> {
   const params = level ? { level } : {}
-  const { data } = await api.get('/api/legal/tst/', { params })
+  const { data } = await api.get('/api/legal/config/tst/', { params })
   const result = unwrap<unknown>(data)
   return Array.isArray(result) ? result : []
 }
