@@ -188,9 +188,16 @@ export async function fetchMonthlyReview(month: string): Promise<MonthlyReviewRe
   const slaMetrics = (raw.sla_metrics as Record<string, number>) ?? {}
   const blockerMetrics = (raw.blocker_metrics as Record<string, number>) ?? {}
 
+  // BE task_metrics uses {created, completed, in_progress, cancelled, not_started}
+  // FE needs {total_tasks, completion_rate, ...} — derive from raw counts
+  const created = taskMetrics.created ?? 0
+  const completed = taskMetrics.completed ?? 0
   return {
-    total_tasks: taskMetrics.total ?? (raw.total_tasks as number) ?? 0,
-    completion_rate: taskMetrics.completion_rate ?? (raw.completion_rate as number) ?? 0,
+    total_tasks: taskMetrics.total ?? created ?? (raw.total_tasks as number) ?? 0,
+    completion_rate:
+      taskMetrics.completion_rate ??
+      (created > 0 ? Math.round((completed / created) * 100 * 10) / 10 : 0) ??
+      (raw.completion_rate as number) ?? 0,
     sla_compliance: slaMetrics.percentage ?? (raw.sla_compliance as number) ?? 0,
     avg_resolution_days: taskMetrics.avg_resolution_days ?? (raw.avg_resolution_days as number) ?? 0,
     blocker_count: blockerMetrics.count ?? (raw.blocker_count as number) ?? 0,
