@@ -312,7 +312,12 @@ export async function fetchTST(level?: number): Promise<Array<{ tst_id: string; 
   const params = level ? { level } : {}
   const { data } = await api.get('/api/legal/config/tst/', { params })
   const result = unwrap<unknown>(data)
-  return Array.isArray(result) ? result : []
+  if (!Array.isArray(result)) return []
+  return result.map((t: any) => ({
+    tst_id: t.tst_id,
+    name: t.tst_name ?? t.name ?? '',
+    level: t.tst_level ?? t.level ?? 0,
+  }))
 }
 
 // --- VGT-01 Manager Triage ---
