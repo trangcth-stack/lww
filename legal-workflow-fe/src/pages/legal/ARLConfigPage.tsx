@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuthStore } from '../../stores/auth.store'
 import { fetchARLRules, createARL, updateARL, deleteARL, fetchEmployees } from '../../api/legalApi'
 import { ARLEditDialog } from '../../components/legal/arl/ARLEditDialog'
 import type { ARL, EMP } from '../../types/lf410'
 
 const TABS = ['OVERRIDE', 'LF1xx', 'LF2xx', 'LF3xx'] as const
+
+const COL_WIDTHS = ['110px', '52px', '70px', '1fr', '110px', '52px', '72px', '72px']
+const COL_HEADS = ['Mã', 'Ưu tiên', 'Country', 'Keywords', 'PIC', 'SLA', 'Active', '']
 
 export function ARLConfigPage() {
   const { user } = useAuthStore()
@@ -32,22 +35,25 @@ export function ARLConfigPage() {
   }, [isManager])
 
   if (!isManager) {
-    return <div className="p-6 text-center text-gray-500">Chỉ dành cho Manager</div>
+    return (
+      <div style={{
+        padding: '64px 32px',
+        textAlign: 'center',
+        color: 'var(--text-3)',
+        fontFamily: 'var(--font-body)',
+        fontSize: 14,
+      }}>
+        Chỉ dành cho Manager
+      </div>
+    )
   }
 
   const filteredRules = rules
     .filter((r) => r.arl_group === activeTab)
     .sort((a, b) => a.priority_order - b.priority_order)
 
-  const handleEdit = (rule: ARL) => {
-    setEditingRule(rule)
-    setShowDialog(true)
-  }
-
-  const handleAdd = () => {
-    setEditingRule(null)
-    setShowDialog(true)
-  }
+  const handleEdit = (rule: ARL) => { setEditingRule(rule); setShowDialog(true) }
+  const handleAdd = () => { setEditingRule(null); setShowDialog(true) }
 
   const handleSave = async (data: Partial<ARL>) => {
     try {
@@ -77,81 +83,224 @@ export function ARLConfigPage() {
   }
 
   const renderKeywords = (kw: string | null) => {
-    if (!kw) return <span className="text-gray-400">—</span>
+    if (!kw) return <span style={{ color: 'var(--text-3)' }}>—</span>
     return (
-      <div className="flex flex-wrap gap-1">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {kw.split(',').map((k) => (
-          <span key={k} className="bg-blue-100 text-blue-800 text-xs px-1.5 py-0.5 rounded">{k.trim()}</span>
+          <span key={k} style={{
+            background: 'var(--accent-muted)',
+            color: 'var(--accent)',
+            fontSize: 10.5,
+            fontFamily: 'var(--font-mono)',
+            padding: '1px 6px',
+            borderRadius: 3,
+          }}>
+            {k.trim()}
+          </span>
         ))}
       </div>
     )
   }
 
+  const gridTemplate = COL_WIDTHS.join(' ')
+
   return (
-    <div data-testid="arl-config-page" className="p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-bold">Assignment Rules</h1>
-        <button data-testid="btn-add-rule" onClick={handleAdd} className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">
+    <div data-testid="arl-config-page" style={{ padding: '28px 32px', minHeight: '100vh' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+        <div>
+          <h1 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 22,
+            fontWeight: 700,
+            color: 'var(--text-0)',
+            letterSpacing: '-0.02em',
+            margin: 0,
+          }}>
+            Assignment Rules
+          </h1>
+          <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-3)', fontFamily: 'var(--font-body)' }}>
+            {rules.length} rules — ARL matching engine
+          </p>
+        </div>
+        <button
+          data-testid="btn-add-rule"
+          onClick={handleAdd}
+          style={{
+            padding: '8px 16px',
+            borderRadius: 7,
+            fontSize: 13,
+            fontWeight: 500,
+            fontFamily: 'var(--font-body)',
+            background: 'var(--brand)',
+            color: '#fff',
+            border: 'none',
+            cursor: 'pointer',
+            transition: 'opacity 0.12s',
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.88' }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
+        >
           + Thêm rule
         </button>
       </div>
 
-      <div className="flex gap-1 border-b mb-4">
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 4, marginBottom: 16 }}>
         {TABS.map((tab) => (
           <button
             key={tab}
             data-testid={`tab-${tab}`}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-sm border-b-2 ${activeTab === tab ? 'border-blue-600 text-blue-600 font-medium' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontFamily: 'var(--font-mono)',
+              fontWeight: 500,
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'background 0.1s, color 0.1s',
+              background: activeTab === tab ? 'var(--brand)' : 'var(--s2)',
+              color: activeTab === tab ? '#fff' : 'var(--text-2)',
+            }}
           >
             {tab}
           </button>
         ))}
       </div>
 
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-gray-600 text-left">
-            <th className="py-2 px-2">Mã</th>
-            <th className="py-2 px-2">Ưu tiên</th>
-            <th className="py-2 px-2">Country</th>
-            <th className="py-2 px-2">Keywords</th>
-            <th className="py-2 px-2">PIC</th>
-            <th className="py-2 px-2">SLA</th>
-            <th className="py-2 px-2">Active</th>
-            <th className="py-2 px-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredRules.map((rule) => (
-            <tr key={rule.arl_id} data-testid={`arl-row-${rule.arl_id}`} className="border-b border-gray-100">
-              <td className="py-2 px-2 font-mono text-xs" data-testid={`arl-code-${rule.arl_id}`}>{rule.arl_code}</td>
-              <td className="py-2 px-2">{rule.priority_order}</td>
-              <td className="py-2 px-2">{rule.country_scope || '—'}</td>
-              <td className="py-2 px-2">{renderKeywords(rule.keyword_match)}</td>
-              <td className="py-2 px-2">{rule.default_pic_name || rule.default_pic_id}</td>
-              <td className="py-2 px-2">{rule.sla_hours}h</td>
-              <td className="py-2 px-2">
-                <button
-                  data-testid={`toggle-active-${rule.arl_id}`}
-                  onClick={() => handleToggleActive(rule)}
-                >
-                  <span
-                    data-testid={`active-badge-${rule.arl_id}`}
-                    className={`text-xs px-2 py-0.5 rounded ${rule.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}
-                  >
-                    {rule.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </button>
-              </td>
-              <td className="py-2 px-2 flex gap-1">
-                <button data-testid={`edit-${rule.arl_id}`} onClick={() => handleEdit(rule)} className="text-blue-600 text-xs hover:underline">Sửa</button>
-                <button data-testid={`delete-${rule.arl_id}`} onClick={() => setDeleteConfirm(rule.arl_id)} className="text-red-600 text-xs hover:underline">Xóa</button>
-              </td>
-            </tr>
+      {/* Table */}
+      <div style={{
+        background: 'var(--s0)',
+        borderRadius: 10,
+        border: '1px solid var(--border)',
+        overflow: 'hidden',
+      }}>
+        {/* Header */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: gridTemplate,
+          gap: 0,
+          padding: '9px 16px',
+          background: 'var(--s2)',
+          borderBottom: '1px solid var(--border)',
+        }}>
+          {COL_HEADS.map((col) => (
+            <div key={col} style={{
+              fontSize: 10.5,
+              fontFamily: 'var(--font-mono)',
+              fontWeight: 600,
+              color: 'var(--text-3)',
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
+            }}>
+              {col}
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+
+        {/* Rows */}
+        <div>
+          {filteredRules.length === 0 && (
+            <div style={{
+              padding: '32px',
+              textAlign: 'center',
+              color: 'var(--text-3)',
+              fontSize: 13,
+              fontFamily: 'var(--font-body)',
+            }}>
+              Không có rule trong nhóm này
+            </div>
+          )}
+          {filteredRules.map((rule, idx) => {
+            const isLast = idx === filteredRules.length - 1
+            return (
+              <div
+                key={rule.arl_id}
+                data-testid={`arl-row-${rule.arl_id}`}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: gridTemplate,
+                  gap: 0,
+                  padding: '10px 16px',
+                  borderBottom: isLast ? 'none' : '1px solid var(--border)',
+                  alignItems: 'center',
+                  transition: 'background 0.1s',
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--brand-subtle)' }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
+              >
+                <div
+                  data-testid={`arl-code-${rule.arl_id}`}
+                  style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-2)', letterSpacing: '0.02em' }}
+                >
+                  {rule.arl_code}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--text-1)', fontWeight: 500 }}>
+                  {rule.priority_order}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-2)', fontFamily: 'var(--font-mono)' }}>
+                  {rule.country_scope || '—'}
+                </div>
+                <div>{renderKeywords(rule.keyword_match)}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {rule.default_pic_name || rule.default_pic_id}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-2)', fontFamily: 'var(--font-mono)' }}>
+                  {rule.sla_hours}h
+                </div>
+                <div>
+                  <button
+                    data-testid={`toggle-active-${rule.arl_id}`}
+                    onClick={() => handleToggleActive(rule)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  >
+                    <span
+                      data-testid={`active-badge-${rule.arl_id}`}
+                      style={{
+                        fontSize: 10.5,
+                        fontFamily: 'var(--font-mono)',
+                        fontWeight: 600,
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                        background: rule.is_active ? 'var(--ut3-bg)' : 'var(--s2)',
+                        color: rule.is_active ? 'var(--ut3-text)' : 'var(--text-3)',
+                      }}
+                    >
+                      {rule.is_active ? 'Active' : 'Off'}
+                    </span>
+                  </button>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    data-testid={`edit-${rule.arl_id}`}
+                    onClick={() => handleEdit(rule)}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      fontSize: 12, color: 'var(--accent)', fontFamily: 'var(--font-body)',
+                      padding: 0, textDecoration: 'underline',
+                    }}
+                  >
+                    Sửa
+                  </button>
+                  <button
+                    data-testid={`delete-${rule.arl_id}`}
+                    onClick={() => setDeleteConfirm(rule.arl_id)}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      fontSize: 12, color: 'var(--ut1-text)', fontFamily: 'var(--font-body)',
+                      padding: 0, textDecoration: 'underline',
+                    }}
+                  >
+                    Xóa
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
 
       {showDialog && (
         <ARLEditDialog
@@ -163,12 +312,55 @@ export function ARLConfigPage() {
       )}
 
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl p-6 w-80">
-            <p className="mb-4">Xác nhận xóa rule này?</p>
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 text-sm border rounded">Hủy</button>
-              <button data-testid="btn-confirm-delete" onClick={() => handleDelete(deleteConfirm)} className="px-4 py-2 text-sm bg-red-600 text-white rounded">Xóa</button>
+        <div style={{
+          position: 'fixed', inset: 0,
+          background: 'oklch(0.10 0.010 89 / 0.30)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 50,
+        }}>
+          <div style={{
+            background: 'var(--s0)',
+            borderRadius: 10,
+            boxShadow: '0 8px 32px oklch(0.10 0.010 89 / 0.14)',
+            padding: '24px',
+            width: 320,
+            border: '1px solid var(--border)',
+          }}>
+            <p style={{ fontSize: 14, color: 'var(--text-1)', margin: '0 0 20px', fontFamily: 'var(--font-body)' }}>
+              Xác nhận xóa rule này?
+            </p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setDeleteConfirm(null)}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: 6,
+                  border: '1px solid var(--border)',
+                  background: 'var(--s0)',
+                  color: 'var(--text-2)',
+                  fontSize: 13,
+                  fontFamily: 'var(--font-body)',
+                  cursor: 'pointer',
+                }}
+              >
+                Hủy
+              </button>
+              <button
+                data-testid="btn-confirm-delete"
+                onClick={() => handleDelete(deleteConfirm)}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: 6,
+                  border: 'none',
+                  background: 'var(--ut1-text)',
+                  color: '#fff',
+                  fontSize: 13,
+                  fontFamily: 'var(--font-body)',
+                  cursor: 'pointer',
+                }}
+              >
+                Xóa
+              </button>
             </div>
           </div>
         </div>

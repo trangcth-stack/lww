@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuthStore } from '../../stores/auth.store'
 import { useDailyReviewStore } from '../../stores/dailyReviewStore'
 import { fetchDailyReview } from '../../api/legalApi'
@@ -6,6 +6,17 @@ import { ReviewTaskPanel } from '../../components/legal/daily/ReviewTaskPanel'
 import { BlockerPanel } from '../../components/legal/daily/BlockerPanel'
 import { WorkloadChart } from '../../components/legal/daily/WorkloadChart'
 import type { DailyReviewResponse } from '../../types/lf410'
+
+const inputStyle: React.CSSProperties = {
+  padding: '6px 10px',
+  borderRadius: 6,
+  border: '1px solid var(--border)',
+  background: 'var(--s0)',
+  color: 'var(--text-1)',
+  fontSize: 13,
+  fontFamily: 'var(--font-body)',
+  outline: 'none',
+}
 
 export function DailyReviewPage() {
   const { user } = useAuthStore()
@@ -22,7 +33,7 @@ export function DailyReviewPage() {
     try {
       const result = await fetchDailyReview(date)
       setData(result)
-    } catch (e) {
+    } catch {
       setData(null)
       setError('Không thể tải dữ liệu Daily Review')
     } finally {
@@ -38,7 +49,13 @@ export function DailyReviewPage() {
 
   if (!isManager) {
     return (
-      <div className="p-6 text-center text-gray-500">
+      <div style={{
+        padding: '64px 32px',
+        textAlign: 'center',
+        color: 'var(--text-3)',
+        fontFamily: 'var(--font-body)',
+        fontSize: 14,
+      }}>
         Chỉ dành cho Manager
       </div>
     )
@@ -49,33 +66,62 @@ export function DailyReviewPage() {
   }
 
   return (
-    <div data-testid="daily-review-page" className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold">Daily Review</h1>
+    <div data-testid="daily-review-page" style={{ padding: '28px 32px', minHeight: '100vh' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
+        <div>
+          <h1 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 22,
+            fontWeight: 700,
+            color: 'var(--text-0)',
+            letterSpacing: '-0.02em',
+            margin: 0,
+          }}>
+            Daily Review
+          </h1>
+          <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-3)', fontFamily: 'var(--font-body)' }}>
+            Manager overview — UT1, deadline, blocker, workload
+          </p>
+        </div>
         <input
           data-testid="date-picker"
           type="date"
           value={selectedDate}
           onChange={handleDateChange}
-          className="border rounded px-3 py-1.5 text-sm"
+          style={inputStyle}
           aria-label="Chọn ngày review"
         />
       </div>
 
       {loading && (
-        <div data-testid="daily-loading" className="space-y-4">
+        <div data-testid="daily-loading" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 bg-gray-100 rounded animate-pulse" />
+            <div key={i} style={{
+              height: 120,
+              background: 'var(--s2)',
+              borderRadius: 8,
+              animation: 'pulse 1.4s ease-in-out infinite',
+            }} />
           ))}
+          <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
         </div>
       )}
 
       {!loading && error && (
-        <div className="text-center text-red-500 py-8">{error}</div>
+        <div style={{
+          padding: '12px 16px',
+          borderRadius: 8,
+          background: 'var(--ut1-bg)',
+          color: 'var(--ut1-text)',
+          fontSize: 13,
+        }}>
+          {error}
+        </div>
       )}
 
       {!loading && !error && data && (
-        <div className="space-y-6">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <ReviewTaskPanel
             testId="ut1-panel"
             title="UT1 — Khẩn cấp"
@@ -102,7 +148,15 @@ export function DailyReviewPage() {
       )}
 
       {!loading && !error && !data && (
-        <div className="text-center text-gray-500 py-8">Không có dữ liệu cho ngày này</div>
+        <div style={{
+          textAlign: 'center',
+          color: 'var(--text-3)',
+          fontSize: 14,
+          padding: '48px 0',
+          fontFamily: 'var(--font-body)',
+        }}>
+          Không có dữ liệu cho ngày này
+        </div>
       )}
     </div>
   )

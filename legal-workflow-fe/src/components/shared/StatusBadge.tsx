@@ -1,17 +1,30 @@
 import { TaskStatus } from '../../types/lf410'
 
-const CONFIG: Record<string, { label: string; className: string }> = {
-  [TaskStatus.NOT_START]: { label: 'Chưa bắt đầu', className: 'bg-gray-100 text-gray-700' },
-  [TaskStatus.IN_PROGRESS]: { label: 'Đang xử lý', className: 'bg-blue-100 text-blue-700' },
-  [TaskStatus.COMPLETED]: { label: 'Hoàn thành', className: 'bg-green-100 text-green-700' },
-  [TaskStatus.CANCELLED]: { label: 'Đã hủy', className: 'bg-red-100 text-red-700' },
+const CONFIG: Record<string, { label: string; bg: string; text: string }> = {
+  [TaskStatus.NOT_START]:  { label: 'Chưa bắt đầu', bg: 'var(--s2)',         text: 'var(--text-2)' },
+  [TaskStatus.IN_PROGRESS]:{ label: 'Đang xử lý',   bg: 'var(--accent-muted)', text: 'var(--accent)' },
+  [TaskStatus.COMPLETED]:  { label: 'Hoàn thành',   bg: 'var(--ut3-bg)',      text: 'var(--ut3-text)' },
+  [TaskStatus.CANCELLED]:  { label: 'Đã hủy',       bg: 'var(--ut1-bg)',      text: 'var(--ut1-text)' },
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const { label, className } = CONFIG[status] || { label: status, className: 'bg-gray-100 text-gray-600' }
+  const cfg = CONFIG[status] || { label: status, bg: 'var(--s2)', text: 'var(--text-2)' }
   return (
-    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${className}`} role="status" aria-label={`Trạng thái: ${label}`}>
-      {label}
+    <span
+      role="status"
+      aria-label={`Trạng thái: ${cfg.label}`}
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 4,
+        fontSize: 11.5,
+        fontWeight: 500,
+        fontFamily: 'var(--font-body)',
+        background: cfg.bg,
+        color: cfg.text,
+      }}
+    >
+      {cfg.label}
     </span>
   )
 }

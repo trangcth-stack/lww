@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { ingestTask, fetchTST } from '../../api/legalApi'
 import { LegalType, RequestChannel } from '../../types/lf410'
 import type { IngestTaskPayload, IngestTaskResponse } from '../../types/lf410'
@@ -10,13 +10,43 @@ interface TaskIngestDialogProps {
 }
 
 const CHANNELS = [
-  { value: 'DISCORD', label: 'DISCORD' },
-  { value: 'ZALO', label: 'ZALO' },
-  { value: 'EMAIL', label: 'EMAIL' },
-  { value: 'MEETING', label: 'MEETING' },
-  { value: 'IN_PERSON', label: 'IN_PERSON' },
-  { value: 'AUTO', label: 'AUTO' },
+  { value: 'DISCORD', label: 'Discord' },
+  { value: 'ZALO', label: 'Zalo' },
+  { value: 'EMAIL', label: 'Email' },
+  { value: 'MEETING', label: 'Họp' },
+  { value: 'IN_PERSON', label: 'Trực tiếp' },
+  { value: 'AUTO', label: 'Auto' },
 ]
+
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '7px 10px',
+  borderRadius: 6,
+  border: '1px solid var(--border)',
+  background: 'var(--s0)',
+  color: 'var(--text-1)',
+  fontSize: 13,
+  fontFamily: 'var(--font-body)',
+  outline: 'none',
+  marginTop: 4,
+  transition: 'border-color 0.12s',
+}
+
+const labelStyle: React.CSSProperties = {
+  fontSize: 11.5,
+  fontWeight: 500,
+  color: 'var(--text-2)',
+  fontFamily: 'var(--font-body)',
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label style={labelStyle}>{label}</label>
+      {children}
+    </div>
+  )
+}
 
 export function TaskIngestDialog({ open, onClose, onSuccess }: TaskIngestDialogProps) {
   const [title, setTitle] = useState('')
@@ -78,139 +108,192 @@ export function TaskIngestDialog({ open, onClose, onSuccess }: TaskIngestDialogP
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      background: 'oklch(0.10 0.010 89 / 0.40)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 50,
+    }}>
       <div
         data-testid="ingest-dialog"
-        className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md"
+        style={{
+          background: 'var(--s0)',
+          borderRadius: 12,
+          boxShadow: '0 8px 40px oklch(0.10 0.010 89 / 0.16)',
+          padding: '24px',
+          width: '100%',
+          maxWidth: 440,
+          border: '1px solid var(--border)',
+        }}
       >
-        <h2 className="text-lg font-bold mb-4">Nhập task mới</h2>
+        <h2 style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 18,
+          fontWeight: 700,
+          color: 'var(--text-0)',
+          margin: '0 0 20px',
+        }}>
+          Nhập task mới
+        </h2>
 
         {result ? (
-          <div className="text-center py-4">
-            <div className="text-green-600 font-medium mb-2">
-              Task {result.task_code_display} đã tạo thành công
+          <div style={{ textAlign: 'center', padding: '24px 0' }}>
+            <div style={{
+              width: 44, height: 44,
+              background: 'var(--ut3-bg)',
+              borderRadius: '50%',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              margin: '0 auto 12px',
+              fontSize: 20,
+            }}>
+              ✓
             </div>
+            <p style={{ fontWeight: 600, color: 'var(--ut3-text)', fontSize: 14, margin: 0 }}>
+              Task {result.task_code_display} đã tạo thành công
+            </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            <div>
-              <label className="text-sm font-medium">Title *</label>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <Field label="Tiêu đề *">
               <input
                 data-testid="field-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={handleTitleBlur}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
-                placeholder="Tiêu đề task"
+                style={fieldStyle}
+                placeholder="Mô tả ngắn gọn nội dung task"
               />
-              {showTitleError && <p className="text-red-500 text-xs mt-1">{titleError}</p>}
-            </div>
+              {showTitleError && (
+                <p style={{ fontSize: 11.5, color: 'var(--ut1-text)', marginTop: 4 }}>{titleError}</p>
+              )}
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Mô tả</label>
+            <Field label="Mô tả">
               <textarea
                 data-testid="field-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={{ ...fieldStyle, resize: 'vertical' }}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Mục tiêu</label>
+            <Field label="Mục tiêu">
               <textarea
                 data-testid="field-goal"
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}
                 rows={2}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={{ ...fieldStyle, resize: 'vertical' }}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Task Type *</label>
+            <Field label="Loại task *">
               <select
                 data-testid="field-tst"
                 value={tstId}
                 onChange={(e) => setTstId(e.target.value)}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={fieldStyle}
               >
                 <option value="">-- Chọn --</option>
                 {tstOptions.map((t) => (
                   <option key={t.tst_id} value={t.tst_id}>{t.name}</option>
                 ))}
               </select>
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Legal Type *</label>
+            <Field label="Legal Type *">
               <select
                 data-testid="field-legal-type"
                 value={legalType}
                 onChange={(e) => setLegalType(e.target.value)}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={fieldStyle}
               >
                 <option value="">-- Chọn --</option>
-                <option value="A_ASSET">A_ASSET</option>
-                <option value="E_ENTITY">E_ENTITY</option>
-                <option value="L_LABOR">L_LABOR</option>
+                <option value="A_ASSET">A — Tài sản</option>
+                <option value="E_ENTITY">E — Pháp nhân</option>
+                <option value="L_LABOR">L — Lao động</option>
               </select>
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Kênh nhận *</label>
+            <Field label="Kênh nhận *">
               <select
                 data-testid="field-request-channel"
                 value={requestChannel}
                 onChange={(e) => setRequestChannel(e.target.value)}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={fieldStyle}
               >
                 <option value="">-- Chọn --</option>
                 {CHANNELS.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Người yêu cầu (bên ngoài)</label>
+            <Field label="Người yêu cầu (bên ngoài)">
               <input
                 data-testid="field-requested-by"
                 value={requestedBy}
                 onChange={(e) => setRequestedBy(e.target.value)}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={fieldStyle}
+                placeholder="Tên hoặc email"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="text-sm font-medium">Nguồn *</label>
+            <Field label="Nguồn *">
               <select
                 data-testid="field-source"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
-                className="w-full border rounded px-2 py-1 text-sm mt-1"
+                style={fieldStyle}
               >
                 <option value="HUMAN">HUMAN</option>
                 <option value="BOT_DISCORD">BOT_DISCORD</option>
               </select>
-            </div>
+            </Field>
 
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {error && (
+              <p style={{ fontSize: 13, color: 'var(--ut1-text)', background: 'var(--ut1-bg)', padding: '8px 12px', borderRadius: 6, margin: 0 }}>
+                {error}
+              </p>
+            )}
 
-            <div className="flex justify-end gap-2 mt-4">
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
               <button
                 data-testid="btn-cancel-ingest"
                 onClick={onClose}
-                className="px-4 py-2 border rounded-lg text-sm"
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 7,
+                  border: '1px solid var(--border)',
+                  background: 'var(--s0)',
+                  color: 'var(--text-2)',
+                  fontSize: 13,
+                  fontFamily: 'var(--font-body)',
+                  cursor: 'pointer',
+                }}
               >
-                Cancel
+                Hủy
               </button>
               <button
                 data-testid="btn-submit-ingest"
                 onClick={handleSubmit}
                 disabled={!isValid || submitting}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm disabled:opacity-50"
+                style={{
+                  padding: '8px 20px',
+                  borderRadius: 7,
+                  border: 'none',
+                  background: isValid && !submitting ? 'var(--brand)' : 'var(--s3)',
+                  color: isValid && !submitting ? '#fff' : 'var(--text-3)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  fontFamily: 'var(--font-body)',
+                  cursor: isValid && !submitting ? 'pointer' : 'not-allowed',
+                  transition: 'opacity 0.12s',
+                }}
               >
                 {submitting ? 'Đang tạo...' : 'Nhập task'}
               </button>

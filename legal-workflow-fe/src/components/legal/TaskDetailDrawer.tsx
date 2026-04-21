@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import type { TSIExtended } from '../../types/lf410'
 import { TaskStatus } from '../../types/lf410'
 import { StatusBadge } from '../shared/StatusBadge'
@@ -19,6 +19,16 @@ interface TaskDetailDrawerProps {
   onRefresh: () => void
 }
 
+const sectionLabel: React.CSSProperties = {
+  fontSize: 10.5,
+  fontFamily: 'var(--font-mono)',
+  fontWeight: 600,
+  color: 'var(--text-3)',
+  letterSpacing: '0.07em',
+  textTransform: 'uppercase',
+  margin: '0 0 8px',
+}
+
 export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerProps) {
   const user = useAuthStore((s) => s.user)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -35,89 +45,151 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
   }
 
   return (
-    <div data-testid="task-detail-drawer" className="fixed inset-y-0 right-0 w-[480px] bg-white shadow-xl z-40 overflow-y-auto">
+    <div
+      data-testid="task-detail-drawer"
+      style={{
+        position: 'fixed',
+        top: 0, right: 0, bottom: 0,
+        width: 480,
+        background: 'var(--s0)',
+        boxShadow: '-4px 0 40px oklch(0.10 0.010 89 / 0.10)',
+        zIndex: 40,
+        overflowY: 'auto',
+      }}
+    >
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/20 z-[-1]" onClick={onClose} />
+      <div
+        style={{ position: 'fixed', inset: 0, background: 'oklch(0.10 0.010 89 / 0.18)', zIndex: -1 }}
+        onClick={onClose}
+      />
 
       {/* Header */}
-      <div className="p-4 border-b flex items-center justify-between sticky top-0 bg-white z-10">
-        <div>
-          <span className="text-xs font-mono text-gray-500">{task.task_code_display}</span>
-          <h2 data-testid="drawer-title" className="font-bold text-lg">{task.title}</h2>
+      <div style={{
+        padding: '16px 20px',
+        borderBottom: '1px solid var(--border)',
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        position: 'sticky',
+        top: 0,
+        background: 'var(--s0)',
+        zIndex: 10,
+        gap: 12,
+      }}>
+        <div style={{ minWidth: 0 }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-3)', letterSpacing: '0.04em' }}>
+            {task.task_code_display}
+          </span>
+          <h2
+            data-testid="drawer-title"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 16,
+              fontWeight: 700,
+              color: 'var(--text-0)',
+              margin: '2px 0 0',
+              lineHeight: 1.3,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {task.title}
+          </h2>
         </div>
         <button
           data-testid="btn-close-drawer"
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 text-xl"
+          style={{
+            flexShrink: 0,
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--text-3)',
+            fontSize: 18,
+            lineHeight: 1,
+            padding: '4px 6px',
+            borderRadius: 4,
+            transition: 'color 0.1s',
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-0)' }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-3)' }}
         >
           ✕
         </button>
       </div>
 
-      <div className="p-4 space-y-5">
-        {/* Status + badges */}
-        <div className="flex items-center gap-3 flex-wrap">
+      <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* Badges */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <StatusBadge status={task.status} />
           {task.urgency_level && <UrgencyBadge level={task.urgency_level as any} />}
           {task.complexity_level && <ComplexityBadge level={task.complexity_level as any} />}
         </div>
 
-        {/* Description & Goal */}
+        {/* Description */}
         {task.description && (
           <div>
-            <span className="text-sm font-medium text-gray-500">Mô tả:</span>
-            <p className="text-sm mt-1">{task.description}</p>
+            <p style={sectionLabel}>Mô tả</p>
+            <p style={{ fontSize: 13.5, color: 'var(--text-1)', lineHeight: 1.65, margin: 0 }}>{task.description}</p>
           </div>
         )}
+
+        {/* Goal */}
         {task.goal && (
           <div>
-            <span className="text-sm font-medium text-gray-500">Mục tiêu:</span>
-            <p className="text-sm mt-1">{task.goal}</p>
+            <p style={sectionLabel}>Mục tiêu</p>
+            <p style={{ fontSize: 13.5, color: 'var(--text-1)', lineHeight: 1.65, margin: 0 }}>{task.goal}</p>
           </div>
         )}
 
         {/* Info grid */}
-        <div className="grid grid-cols-2 gap-3 text-sm bg-gray-50 rounded-lg p-3">
-          <div>
-            <span className="text-gray-500">PIC:</span>
-            <span className="ml-1 font-medium">{task.pic_name || '—'}</span>
-          </div>
-          <div>
-            <span className="text-gray-500">Due:</span>
-            <span className="ml-1 font-medium">{task.due_date || '—'}</span>
-          </div>
-          <div>
-            <span className="text-gray-500">Type:</span>
-            <span className="ml-1 font-medium">{task.legal_type}</span>
-          </div>
-          <div>
-            <span className="text-gray-500">Channel:</span>
-            <span className="ml-1 font-medium">{task.request_channel}</span>
-          </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '12px 16px',
+          background: 'var(--s2)',
+          borderRadius: 8,
+          padding: '14px 16px',
+        }}>
+          {[
+            { label: 'PIC', value: task.pic_name || '—' },
+            { label: 'Due', value: task.due_date || '—' },
+            { label: 'Type', value: task.legal_type },
+            { label: 'Channel', value: task.request_channel },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-3)' }}>{label}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-1)', marginTop: 2 }}>{value}</div>
+            </div>
+          ))}
           {task.drive_link && (
-            <div className="col-span-2">
-              <span className="text-gray-500">Drive:</span>
-              <a href={task.drive_link} target="_blank" rel="noopener noreferrer" className="ml-1 text-blue-600 underline text-xs truncate">
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-3)' }}>Drive</div>
+              <a
+                href={task.drive_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'underline', wordBreak: 'break-all', marginTop: 2, display: 'block' }}
+              >
                 {task.drive_link}
               </a>
             </div>
           )}
         </div>
 
-        {/* --- AP §7.2 Layout order --- */}
-
-        {/* 1. AutoAssign Preview — visible for NOT_START tasks */}
+        {/* Auto-assign preview */}
         {isNotStart && (
           <div data-testid="section-auto-assign">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Gợi ý phân công tự động</h3>
+            <p style={sectionLabel}>Gợi ý phân công tự động</p>
             <AutoAssignPreview tsiId={task.tsi_id} />
           </div>
         )}
 
-        {/* 2. AssignmentPanel — visible for NOT_START, manager only */}
+        {/* Assignment panel */}
         {isNotStart && isManager && (
           <div data-testid="section-assignment">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Phân công</h3>
+            <p style={sectionLabel}>Phân công</p>
             <AssignmentPanel
               tsiId={task.tsi_id}
               status={task.status as TaskStatus}
@@ -127,10 +199,10 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
           </div>
         )}
 
-        {/* 3. TodoListBreakdown — visible when todo_list exists */}
+        {/* Todo list */}
         {task.todo_list && task.todo_list.length > 0 && (
           <div data-testid="section-todo">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Todo List</h3>
+            <p style={sectionLabel}>Todo List</p>
             <TodoListBreakdown
               tsiId={task.tsi_id}
               todoList={task.todo_list}
@@ -140,7 +212,7 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
           </div>
         )}
 
-        {/* 4. StatusUpdate button — visible for IN_PROGRESS, PIC or manager */}
+        {/* Status update */}
         {isInProgress && (isPic || isManager) && (
           <div data-testid="section-status-update">
             <StatusUpdateDialog
@@ -151,7 +223,7 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
           </div>
         )}
 
-        {/* 5. EscalationButton — visible for IN_PROGRESS */}
+        {/* Escalation */}
         {isInProgress && (
           <div data-testid="section-escalation">
             <EscalationButton
@@ -162,10 +234,10 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
           </div>
         )}
 
-        {/* 6. DoneChecklist — visible for IN_PROGRESS, PIC */}
+        {/* Done checklist */}
         {isInProgress && (isPic || isManager) && (
           <div data-testid="section-done">
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Hoàn thành task</h3>
+            <p style={sectionLabel}>Hoàn thành task</p>
             <DoneChecklist
               tsiId={task.tsi_id}
               status={task.status as TaskStatus}
@@ -174,9 +246,9 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
           </div>
         )}
 
-        {/* 7. StatusTimeline — always visible */}
+        {/* Timeline */}
         <div data-testid="section-timeline">
-          <h3 className="text-sm font-semibold text-gray-700 mb-2">Lịch sử hoạt động</h3>
+          <p style={sectionLabel}>Lịch sử hoạt động</p>
           <StatusTimeline tsiId={task.tsi_id} refreshKey={refreshKey} />
         </div>
       </div>
