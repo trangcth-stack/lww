@@ -169,6 +169,7 @@ class WeeklyReportService:
         result = [
             {
                 "tsi_id": tsi.tsi_id,
+                "task_code_display": tsi.task_code_display,
                 "title": tsi.title,
                 "legal_type": tsi.legal_type.value if tsi.legal_type else None,
                 "urgency_level": tsi.urgency_level.value if tsi.urgency_level else None,
@@ -224,6 +225,7 @@ class WeeklyReportService:
                 days_remaining = (due_dt - ref_dt).days
                 result.append({
                     "tsi_id": tsi.tsi_id,
+                    "task_code_display": tsi.task_code_display,
                     "title": tsi.title,
                     "due_date": tsi.due_date,
                     "assigned_to": tsi.assigned_to,
@@ -277,6 +279,7 @@ class WeeklyReportService:
             if week_start_dt <= completed_dt <= week_end_dt:
                 result.append({
                     "tsi_id": tsi.tsi_id,
+                    "task_code_display": tsi.task_code_display,
                     "title": tsi.title,
                     "legal_type": tsi.legal_type.value if tsi.legal_type else None,
                     "completed_at": tsi.actual_completion_date,
