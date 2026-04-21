@@ -321,6 +321,7 @@ class DailyReviewService:
         result = [
             {
                 "tsi_id": tsi.tsi_id,
+                "task_code_display": tsi.task_code_display,
                 "title": tsi.title,
                 "assigned_to": tsi.assigned_to,
                 "due_date": tsi.due_date,
@@ -357,6 +358,7 @@ class DailyReviewService:
                 days_remaining = (due_dt - ref_dt).days
                 result.append({
                     "tsi_id": tsi.tsi_id,
+                    "task_code_display": tsi.task_code_display,
                     "title": tsi.title,
                     "assigned_to": tsi.assigned_to,
                     "due_date": tsi.due_date,
@@ -394,6 +396,7 @@ class DailyReviewService:
                 days_overdue = (ref_dt - due_dt).days
                 result.append({
                     "tsi_id": tsi.tsi_id,
+                    "task_code_display": tsi.task_code_display,
                     "title": tsi.title,
                     "assigned_to": tsi.assigned_to,
                     "due_date": tsi.due_date,
