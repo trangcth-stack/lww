@@ -25,14 +25,14 @@ const TYPE_LABEL: Record<string, string> = {
   A_ASSET: 'IP', E_ENTITY: 'Entity', L_LABOR: 'Labor',
 }
 const TYPE_COLOR: Record<string, { bg: string; text: string }> = {
-  A_ASSET: { bg: 'oklch(0.90 0.04 280)', text: 'oklch(0.42 0.14 280)' },
-  E_ENTITY: { bg: 'oklch(0.90 0.04 220)', text: 'oklch(0.38 0.14 220)' },
-  L_LABOR: { bg: 'oklch(0.93 0.06 60)', text: 'oklch(0.42 0.12 60)' },
+  A_ASSET: { bg: 'var(--type-ip-bg)',     text: 'var(--type-ip-text)' },
+  E_ENTITY: { bg: 'var(--type-entity-bg)', text: 'var(--type-entity-text)' },
+  L_LABOR: { bg: 'var(--type-labor-bg)',  text: 'var(--type-labor-text)' },
 }
 const UT_COLOR: Record<string, { bg: string; text: string }> = {
-  UT1: { bg: 'oklch(0.93 0.04 25)', text: 'oklch(0.42 0.18 25)' },
-  UT2: { bg: 'oklch(0.93 0.05 55)', text: 'oklch(0.48 0.15 55)' },
-  UT3: { bg: 'oklch(0.90 0.04 145)', text: 'oklch(0.40 0.12 145)' },
+  UT1: { bg: 'var(--ut1-bg)', text: 'var(--ut1-text)' },
+  UT2: { bg: 'var(--ut2-bg)', text: 'var(--ut2-text)' },
+  UT3: { bg: 'var(--ut3-bg)', text: 'var(--ut3-text)' },
 }
 
 // --- PIC avatar ---
