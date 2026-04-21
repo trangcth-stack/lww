@@ -1,54 +1,115 @@
 import { NavLink } from 'react-router-dom'
 import { useAuthStore } from '../../stores/auth.store'
 
-// LF410 nav items — All Legal users
 const commonMenuItems = [
-  { path: '/legal/queue', label: 'NOWA200 Queue', icon: '📑' },
-  { path: '/legal/weekly-report', label: 'Weekly Report', icon: '📝' },
+  { path: '/legal/queue', label: 'NOWA200 Queue', abbr: 'Q' },
+  { path: '/legal/weekly-report', label: 'Weekly Report', abbr: 'WR' },
 ]
 
-// LF410 nav items — LEGAL_MANAGER only
 const lf410ManagerItems = [
-  { path: '/legal/daily-review', label: 'Daily Review', icon: '📅' },
-  { path: '/legal/voi-tong', label: 'Voi Tổng', icon: '🎯' },
-  { path: '/legal/config/assignment-rules', label: 'Assignment Rules', icon: '⚖️' },
+  { path: '/legal/daily-review', label: 'Daily Review', abbr: 'DR' },
+  { path: '/legal/voi-tong', label: 'Voi Tổng', abbr: 'VT' },
+  { path: '/legal/config/assignment-rules', label: 'Assignment Rules', abbr: 'AR' },
 ]
-
-const SEC_BADGE_COLORS: Record<string, string> = {
-  SEC1: 'bg-blue-500',
-  SEC2: 'bg-yellow-500',
-  SEC3: 'bg-purple-500',
-  SEC4: 'bg-emerald-500',
-}
 
 export function Sidebar() {
   const { user, clearAuth } = useAuthStore()
   const empsec = user?.empsec || 'SEC1'
-  const isAdmin = empsec === 'SEC4' || user?.role === 'ADMIN'
-  // BE SEC service returns 'Approver' for Legal Manager role
   const isLegalManager = user?.role_legal === 'LEGAL_MANAGER' || user?.role_legal === 'Approver'
   const displayName = user?.emp_name || 'User'
+  const roleLabel = user?.role_legal || 'User'
+  const initial = displayName.charAt(0).toUpperCase()
+
+  const navItems = [...commonMenuItems, ...(isLegalManager ? lf410ManagerItems : [])]
 
   return (
-    <aside className="w-56 bg-gray-900 text-white h-screen sticky top-0 flex flex-col" data-testid="sidebar">
-      <div className="px-4 py-3 border-b border-gray-800">
-        <h1 className="text-lg font-bold">Legal Workflow</h1>
+    <aside
+      data-testid="sidebar"
+      style={{
+        width: 220,
+        background: 'var(--s0)',
+        borderRight: '1px solid var(--border)',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        position: 'sticky',
+        top: 0,
+        flexShrink: 0,
+      }}
+    >
+      {/* Brand */}
+      <div style={{
+        padding: '20px 20px 16px',
+        borderBottom: '1px solid var(--border)',
+      }}>
+        <div style={{
+          fontFamily: 'var(--font-display)',
+          fontWeight: 600,
+          fontSize: 15,
+          color: 'var(--text-0)',
+          letterSpacing: '-0.01em',
+        }}>
+          Legal Workflow
+        </div>
+        <div style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: 10,
+          color: 'var(--text-3)',
+          marginTop: 2,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+        }}>
+          Apero · LWW
+        </div>
       </div>
 
-      <nav className="flex-1 px-2 py-2 overflow-y-auto">
-        <ul className="space-y-0.5">
-          {[...commonMenuItems, ...(isLegalManager ? lf410ManagerItems : [])].map((item) => (
+      {/* Navigation */}
+      <nav style={{ flex: 1, padding: '10px 10px', overflowY: 'auto' }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {navItems.map((item) => (
             <li key={item.path}>
               <NavLink
                 to={item.path}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                    isActive ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'
-                  }`
-                }
                 data-testid={`menu-${item.label.toLowerCase().replace(/\s+/g, '-')}`}
+                style={({ isActive }) => ({
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '7px 10px',
+                  borderRadius: 6,
+                  textDecoration: 'none',
+                  fontSize: 13.5,
+                  fontWeight: isActive ? 600 : 400,
+                  fontFamily: 'var(--font-body)',
+                  color: isActive ? 'var(--brand)' : 'var(--text-1)',
+                  background: isActive ? 'var(--brand-muted)' : 'transparent',
+                  transition: 'background 0.12s, color 0.12s',
+                })}
+                onMouseEnter={(e) => {
+                  const el = e.currentTarget
+                  if (!el.getAttribute('aria-current')) {
+                    el.style.background = 'var(--s2)'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  const el = e.currentTarget
+                  if (!el.getAttribute('aria-current')) {
+                    el.style.background = 'transparent'
+                  }
+                }}
               >
-                <span className="text-sm">{item.icon}</span>
+                <span style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 10,
+                  fontWeight: 500,
+                  color: 'var(--text-3)',
+                  letterSpacing: '0.04em',
+                  width: 20,
+                  textAlign: 'center',
+                  flexShrink: 0,
+                }}>
+                  {item.abbr}
+                </span>
                 <span>{item.label}</span>
               </NavLink>
             </li>
@@ -56,24 +117,72 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <div className="px-3 py-3 border-t border-gray-800">
+      {/* User footer */}
+      <div style={{
+        padding: '12px 14px',
+        borderTop: '1px solid var(--border)',
+      }}>
         {user && (
-          <div className="flex items-center gap-2 mb-2">
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${SEC_BADGE_COLORS[empsec] || 'bg-gray-500'}`} data-testid="sec-badge">
-              {empsec}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm text-gray-200 truncate">{displayName}</p>
-              <p className="text-xs text-gray-500">{user.role_legal || 'User'}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
+            {/* Avatar */}
+            <div style={{
+              width: 30,
+              height: 30,
+              borderRadius: '50%',
+              background: 'var(--brand-muted)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 600,
+              fontSize: 13,
+              color: 'var(--brand)',
+              flexShrink: 0,
+            }}>
+              {initial}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: 'var(--text-0)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}>
+                {displayName}
+              </div>
+              <div style={{
+                fontSize: 11,
+                color: 'var(--text-3)',
+                fontFamily: 'var(--font-mono)',
+                letterSpacing: '0.02em',
+              }}>
+                {empsec} · {roleLabel}
+              </div>
             </div>
           </div>
         )}
         <button
-          onClick={() => { clearAuth(); window.location.href = '/login' }}
-          className="w-full text-left px-2 py-1.5 rounded text-xs text-gray-400 hover:bg-gray-800 transition-colors"
           data-testid="btn-switch-user"
+          onClick={() => { clearAuth(); window.location.href = '/login' }}
+          style={{
+            width: '100%',
+            textAlign: 'left',
+            padding: '5px 8px',
+            borderRadius: 5,
+            fontSize: 12,
+            color: 'var(--text-2)',
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-body)',
+            transition: 'background 0.12s',
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--s2)' }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
         >
-          Switch User / Logout
+          Đăng xuất
         </button>
       </div>
     </aside>

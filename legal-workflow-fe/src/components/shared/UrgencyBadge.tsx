@@ -1,16 +1,29 @@
 import { UrgencyLevel } from '../../types/lf410'
 
-const CONFIG: Record<UrgencyLevel, { label: string; className: string }> = {
-  [UrgencyLevel.UT1]: { label: 'Khẩn', className: 'bg-red-100 text-red-800 border-red-300' },
-  [UrgencyLevel.UT2]: { label: 'Quan trọng', className: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
-  [UrgencyLevel.UT3]: { label: 'Vận hành', className: 'bg-green-100 text-green-800 border-green-300' },
+const CONFIG: Record<UrgencyLevel, { label: string; bg: string; text: string }> = {
+  [UrgencyLevel.UT1]: { label: 'Khẩn',       bg: 'var(--ut1-bg)', text: 'var(--ut1-text)' },
+  [UrgencyLevel.UT2]: { label: 'Quan trọng', bg: 'var(--ut2-bg)', text: 'var(--ut2-text)' },
+  [UrgencyLevel.UT3]: { label: 'Vận hành',   bg: 'var(--ut3-bg)', text: 'var(--ut3-text)' },
 }
 
 export function UrgencyBadge({ level }: { level: UrgencyLevel }) {
-  const { label, className } = CONFIG[level] || { label: level, className: 'bg-gray-100 text-gray-600' }
+  const cfg = CONFIG[level]
   return (
-    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium border ${className}`} role="status" aria-label={`Mức độ ưu tiên: ${label}`}>
-      {label}
+    <span
+      role="status"
+      aria-label={`Mức độ ưu tiên: ${cfg?.label ?? level}`}
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 4,
+        fontSize: 11.5,
+        fontWeight: 500,
+        fontFamily: 'var(--font-body)',
+        background: cfg?.bg ?? 'var(--s2)',
+        color: cfg?.text ?? 'var(--text-2)',
+      }}
+    >
+      {cfg?.label ?? level ?? '—'}
     </span>
   )
 }

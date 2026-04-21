@@ -8,22 +8,37 @@ function getDaysRemaining(dueDate: string): number {
 export function DateCountdown({ dueDate }: { dueDate: string }) {
   const days = getDaysRemaining(dueDate)
 
-  let className = 'text-gray-600'
+  let color = 'var(--text-2)'
+  let fontWeight: number | string = 400
   let text = `${days}d`
 
   if (days <= 0) {
-    className = 'text-red-600 font-bold'
+    color = 'var(--ut1-text)'
+    fontWeight = 700
     text = 'OVERDUE'
   } else if (days <= 2) {
-    className = 'text-red-600 font-medium'
+    color = 'var(--ut1-text)'
+    fontWeight = 600
     text = `${days}d`
   } else if (days <= 7) {
-    className = 'text-yellow-600 font-medium'
+    color = 'var(--ut2-text)'
+    fontWeight = 500
     text = `${days}d`
   }
 
   return (
-    <span data-testid="date-countdown" className={`text-xs ${className}`} role="timer" aria-label={days <= 0 ? 'Quá hạn' : `Còn ${days} ngày`}>
+    <span
+      data-testid="date-countdown"
+      role="timer"
+      aria-label={days <= 0 ? 'Quá hạn' : `Còn ${days} ngày`}
+      style={{
+        fontSize: 12,
+        fontFamily: 'var(--font-mono)',
+        fontWeight,
+        color,
+        letterSpacing: '0.01em',
+      }}
+    >
       {text}
     </span>
   )

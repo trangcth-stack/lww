@@ -19,16 +19,14 @@ export function QueuePage() {
     try {
       const data = await fetchTasks(params)
       setTasks(data)
-    } catch (e) {
+    } catch {
       setError('Không thể tải danh sách task')
     } finally {
       setLoading(false)
     }
   }, [])
 
-  useEffect(() => {
-    loadTasks()
-  }, [loadTasks])
+  useEffect(() => { loadTasks() }, [loadTasks])
 
   const handleFilterChange = useCallback((params: FilterParams) => {
     const queryParams: Record<string, string> = {}
@@ -41,32 +39,46 @@ export function QueuePage() {
     loadTasks(queryParams)
   }, [loadTasks])
 
-  const handleRowClick = (task: TSIExtended) => {
-    setSelectedTask(task)
-  }
-
-  const handleCloseDrawer = () => {
-    setSelectedTask(null)
-  }
-
-  const handleRefresh = () => {
-    loadTasks()
-    setSelectedTask(null)
-  }
-
-  const handleIngestSuccess = (result: IngestTaskResponse) => {
-    setIngestOpen(false)
-    loadTasks()
-  }
+  const handleRefresh = () => { loadTasks(); setSelectedTask(null) }
+  const handleIngestSuccess = (_result: IngestTaskResponse) => { setIngestOpen(false); loadTasks() }
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-bold">NOWA200 — QUEUE CHÍNH</h1>
+    <div style={{ padding: '28px 32px', minHeight: '100vh' }}>
+      {/* Page header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+        <div>
+          <h1 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 22,
+            fontWeight: 700,
+            color: 'var(--text-0)',
+            letterSpacing: '-0.02em',
+            margin: 0,
+          }}>
+            NOWA200 Queue
+          </h1>
+          <p style={{ margin: '3px 0 0', fontSize: 13, color: 'var(--text-3)', fontFamily: 'var(--font-body)' }}>
+            {loading ? '…' : `${tasks.length} task`}
+          </p>
+        </div>
         <button
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700"
           data-testid="btn-ingest"
           onClick={() => setIngestOpen(true)}
+          style={{
+            padding: '8px 16px',
+            borderRadius: 7,
+            fontSize: 13,
+            fontWeight: 500,
+            fontFamily: 'var(--font-body)',
+            background: 'var(--brand)',
+            color: '#fff',
+            border: 'none',
+            cursor: 'pointer',
+            letterSpacing: '-0.01em',
+            transition: 'opacity 0.12s',
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.opacity = '0.88' }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
         >
           + Nhập task mới
         </button>
@@ -75,32 +87,41 @@ export function QueuePage() {
       <QueueFilters onFilterChange={handleFilterChange} />
 
       {loading && (
-        <div data-testid="queue-loading" className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        <div data-testid="queue-loading" style={{ display: 'flex', justifyContent: 'center', padding: '48px 0' }}>
+          <div style={{
+            width: 28,
+            height: 28,
+            borderRadius: '50%',
+            border: '2.5px solid var(--border)',
+            borderTopColor: 'var(--brand)',
+            animation: 'spin 0.8s linear infinite',
+          }} />
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
       )}
 
       {error && (
-        <div className="text-red-600 text-center py-4">{error}</div>
+        <div style={{
+          padding: '12px 16px',
+          borderRadius: 8,
+          background: 'var(--ut1-bg)',
+          color: 'var(--ut1-text)',
+          fontSize: 13,
+          marginTop: 12,
+        }}>
+          {error}
+        </div>
       )}
 
       {!loading && !error && (
-        <QueueTable tasks={tasks} onRowClick={handleRowClick} />
+        <QueueTable tasks={tasks} onRowClick={setSelectedTask} />
       )}
 
       {selectedTask && (
-        <TaskDetailDrawer
-          task={selectedTask}
-          onClose={handleCloseDrawer}
-          onRefresh={handleRefresh}
-        />
+        <TaskDetailDrawer task={selectedTask} onClose={() => setSelectedTask(null)} onRefresh={handleRefresh} />
       )}
 
-      <TaskIngestDialog
-        open={ingestOpen}
-        onClose={() => setIngestOpen(false)}
-        onSuccess={handleIngestSuccess}
-      />
+      <TaskIngestDialog open={ingestOpen} onClose={() => setIngestOpen(false)} onSuccess={handleIngestSuccess} />
     </div>
   )
 }
