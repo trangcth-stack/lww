@@ -85,22 +85,19 @@ def create_app() -> FastAPI:
 
     # --- Test routes (for auth testing, will be removed later) ---
 
-    @app.get("/api/test/protected")
+    @app.get("/api/test/protected", include_in_schema=False)
     async def test_protected(request: Request, user: dict = Depends(get_current_user)):
-        """Test route: requires valid JWT."""
         return send_success(data=user)
 
-    @app.get("/api/test/admin-only")
+    @app.get("/api/test/admin-only", include_in_schema=False)
     async def test_admin_only(request: Request, user: dict = Depends(require_roles(["ADMIN"]))):
-        """Test route: ADMIN role only."""
         return send_success(data=user)
 
-    @app.get("/api/test/manager-or-admin")
+    @app.get("/api/test/manager-or-admin", include_in_schema=False)
     async def test_manager_or_admin(
         request: Request,
         user: dict = Depends(require_roles(["ADMIN", "LEGAL_MANAGER"])),
     ):
-        """Test route: ADMIN or LEGAL_MANAGER."""
         return send_success(data=user)
 
     # --- Register routers ---
