@@ -25,6 +25,7 @@ from src.modules.legal.weekly_report_service import weekly_report_service
 from src.modules.legal.daily_review_service import daily_review_service
 from src.modules.legal.monthly_review_service import monthly_review_service
 from src.modules.legal.quarterly_alignment_service import quarterly_alignment_service
+from src.modules.legal.notification_service import notification_service
 
 router = APIRouter(prefix="/api/legal", tags=["LF410 Work Management"])
 
@@ -185,6 +186,15 @@ async def ingest_task(req: IngestRequest, user: dict = Depends(get_current_user)
 
         # Return created TSI
         created_tsi = tsi_repository.get_by_id(tsi_id)
+
+        notification_service.notify_task_created(
+            tsi_id=tsi_id,
+            title=req.title,
+            legal_type=req.legal_type,
+            urgency=req.urgency_level,
+            channel=req.request_channel,
+        )
+
         return send_success(
             data=created_tsi.model_dump(mode="json"),
             message="Task ingested successfully",
@@ -226,6 +236,12 @@ async def auto_assign_task(tsi_id: str, user: dict = Depends(get_current_user)):
             tsi_id=tsi_id,
             country=country,
             assigned_by=user.get("emp_code", "SYSTEM"),
+        )
+
+        notification_service.notify_assignment(
+            tsi_id=tsi_id,
+            title=updated_tsi.title or tsi_id,
+            pic_id=updated_tsi.assigned_to or "unassigned",
         )
 
         return send_success(
@@ -327,12 +343,18 @@ async def create_status_update(
             blocker=req.blocker,
         )
 
-        # If blocker provided, also create BLOCKER_REPORTED event
+        # If blocker provided, also create BLOCKER_REPORTED event + notify
         if req.blocker:
             tsev_blocker = status_update_service.report_blocker(
                 tsi_id=tsi_id,
                 description=req.blocker,
                 emp_id=user.get("emp_code", "SYSTEM"),
+            )
+            notification_service.notify_blocker(
+                tsi_id=tsi_id,
+                title=tsi.title or tsi_id,
+                description=req.blocker,
+                reported_by=user.get("emp_name", user.get("emp_code", "SYSTEM")),
             )
 
         return send_success(
@@ -387,6 +409,13 @@ async def escalate_task(
             }),
         )
         tsev_repository.create(tsev_escalate)
+
+        notification_service.notify_escalation(
+            tsi_id=tsi_id,
+            title=tsi.title or tsi_id,
+            description=resolved_desc,
+            escalate_to=escalate_to,
+        )
 
         return send_success(
             data={
@@ -717,3 +746,39 @@ async def quarterly_review(
         return send_error(message=str(e), status_code=400)
     except Exception as e:
         return send_error(message=f"Internal error: {str(e)}", status_code=500)
+
+
+# --- Endpoint: POST /sheets/sync — Sync LWW data to Google Sheets ---
+@router.post("/sheets/sync")
+async def sync_to_sheets(
+    month: str = None,
+    user: dict = Depends(require_roles(["LEGAL_MANAGER", "ADMIN"])),
+):
+    """
+    Manually trigger sync of LWW data to Google Sheet 'A200_Voi Tổng Legal'.
+
+    Syncs 3 tabs:
+    - NOWA200: full task queue (Mã, Title, Type, UT, L, PIC, DDL, Status)
+    - Voi Tổng: quarterly VGT goals
+    - Monthly KPI: monthly task metrics (appends/updates current month row)
+
+    Optional query param:
+    - month: 'YYYY-MM' (defaults to current month)
+
+    Requires GSHEET_A200_ID env var and GOOGLE_APPLICATION_CREDENTIALS.
+    """
+    try:
+        from src.config.database import get_db
+        from src.modules.legal.sheets_service import sheets_service
+
+        if not sheets_service._is_configured():
+            return send_error(
+                message="Google Sheets not configured. Set GSHEET_A200_ID in .env",
+                status_code=503,
+            )
+
+        db = get_db()
+        result = sheets_service.sync_all(db, month=month)
+        return send_success(data=result, message="Google Sheets sync complete")
+    except Exception as e:
+        return send_error(message=f"Sheets sync error: {str(e)}", status_code=500)

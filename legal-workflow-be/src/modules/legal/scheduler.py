@@ -478,6 +478,25 @@ def _check_arl_r03_threshold():
         logger.error(f"[CRON-R03] Error: {e}")
 
 
+def sync_sheets_daily():
+    """Daily 7h: sync NOWA200 queue + Voi Tổng + Monthly KPI to Google Sheets."""
+    try:
+        from src.config.database import get_db
+        from src.modules.legal.sheets_service import sheets_service
+
+        if not sheets_service._is_configured():
+            logger.info("[CRON-SHEETS] GSHEET_A200_ID not set — skipping daily sync")
+            return
+
+        db = get_db()
+        result = sheets_service.sync_all(db)
+        queue_count = result.get("queue", {}).get("synced", 0)
+        vgt_count = result.get("vgt", {}).get("synced", 0)
+        logger.info(f"[CRON-SHEETS] Daily sync done — queue:{queue_count} rows, vgt:{vgt_count} rows")
+    except Exception as e:
+        logger.error(f"[CRON-SHEETS] Daily sync error: {e}")
+
+
 def setup_scheduler(app=None):
     """
     Initialize APScheduler with LF410 cron jobs.
@@ -582,8 +601,18 @@ def setup_scheduler(app=None):
         misfire_grace_time=60,
     )
 
+    # Google Sheets daily sync — 7h00 daily
+    scheduler.add_job(
+        sync_sheets_daily,
+        CronTrigger(hour=7, minute=0),
+        id="sheets_daily_sync",
+        name="Google Sheets: daily sync NOWA200 + VGT + KPI",
+        coalesce=True,
+        misfire_grace_time=300,
+    )
+
     scheduler.start()
-    logger.info("[SCHEDULER] APScheduler started with 10 LF410+VGT cron jobs")
+    logger.info("[SCHEDULER] APScheduler started with 11 LF410+VGT+Sheets cron jobs")
 
     return scheduler
 

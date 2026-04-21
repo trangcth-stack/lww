@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
 
+    # Discord notifications
+    DISCORD_WEBHOOK_URL: str = ""
+
+    # Google Sheets sync (A200_Voi Tổng Legal)
+    GSHEET_A200_ID: str = ""  # Spreadsheet ID from the sheet URL
+    GSHEET_TAB_QUEUE: str = "NOWA200"
+    GSHEET_TAB_VGT: str = "Voi Tổng"
+    GSHEET_TAB_KPI: str = "Monthly KPI"
+
     # CORS
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:3000", "https://lww-frontend-21672960606.asia-southeast1.run.app", "https://lww.mikai.tech"]
 
