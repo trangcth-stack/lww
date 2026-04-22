@@ -152,6 +152,7 @@ function TaskRow({ task, selected, onClick }: { task: TSIExtended; selected: boo
   const cx = task.complexity_level as string
   const utColors = UT_COLOR[ut] || UT_COLOR.UT3
   const typeColors = TYPE_COLOR[lt] || { bg: 'var(--s2)', text: 'var(--text-2)' }
+  const isTerminal = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED
 
   return (
     <div
@@ -223,7 +224,7 @@ function TaskRow({ task, selected, onClick }: { task: TSIExtended; selected: boo
         {/* Deadline */}
         {task.due_date && (
           <span data-testid={`task-ddl-${task.tsi_id}`}>
-            <DateCountdown dueDate={task.due_date} compact />
+            <DateCountdown dueDate={task.due_date} compact hideOverdue={isTerminal} />
           </span>
         )}
       </div>

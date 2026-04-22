@@ -111,7 +111,7 @@ export function TaskIngestDialog({ open, onClose, onSuccess }: TaskIngestDialogP
     <div style={{
       position: 'fixed',
       inset: 0,
-      background: 'oklch(0.10 0.010 89 / 0.40)',
+      background: 'var(--modal-backdrop)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -122,7 +122,7 @@ export function TaskIngestDialog({ open, onClose, onSuccess }: TaskIngestDialogP
         style={{
           background: 'var(--s0)',
           borderRadius: 12,
-          boxShadow: '0 8px 40px oklch(0.10 0.010 89 / 0.16)',
+          boxShadow: 'var(--shadow-lg)',
           padding: '24px',
           width: '100%',
           maxWidth: 440,

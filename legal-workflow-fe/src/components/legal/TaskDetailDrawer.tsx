@@ -52,7 +52,7 @@ export function TaskDetailDrawer({ task, onClose, onRefresh }: TaskDetailDrawerP
         top: 0, right: 0, bottom: 0,
         width: 480,
         background: 'var(--s0)',
-        boxShadow: '-4px 0 40px oklch(0.10 0.010 89 / 0.10)',
+        boxShadow: 'var(--shadow-lg)',
         zIndex: 40,
         overflowY: 'auto',
       }}
