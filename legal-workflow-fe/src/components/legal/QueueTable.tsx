@@ -85,6 +85,7 @@ function Pill({ children, bg, text }: { children: React.ReactNode; bg: string; t
       fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4,
       background: bg, color: text, letterSpacing: '0.3px',
       fontFamily: 'var(--font-mono)',
+      whiteSpace: 'nowrap', flexShrink: 0,
     }}>
       {children}
     </span>
@@ -125,7 +126,7 @@ function groupTasks(tasks: TSIExtended[]): Group[] {
 function GroupHeader({ icon, label, count }: { icon: string; label: string; count: number }) {
   return (
     <div style={{
-      padding: '10px 20px 6px',
+      padding: '9px 20px 7px',
       fontSize: 10, fontWeight: 700, textTransform: 'uppercase',
       letterSpacing: '0.08em', color: 'var(--text-3)',
       fontFamily: 'var(--font-mono)',
@@ -153,75 +154,81 @@ function TaskRow({ task, selected, onClick }: { task: TSIExtended; selected: boo
   const utColors = UT_COLOR[ut] || UT_COLOR.UT3
   const typeColors = TYPE_COLOR[lt] || { bg: 'var(--s2)', text: 'var(--text-2)' }
   const isTerminal = task.status === TaskStatus.COMPLETED || task.status === TaskStatus.CANCELLED
+  const isUT1 = ut === 'UT1'
+
+  const bgDefault = isUT1 ? 'var(--ut1-bg)' : 'transparent'
 
   return (
     <div
       data-testid={`task-row-${task.tsi_id}`}
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      aria-label={`${task.task_code_display || 'Task'}: ${task.title}`}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
+      className="queue-task-row"
       style={{
-        padding: '12px 20px',
+        padding: '11px 20px 10px',
         borderBottom: '1px solid var(--border)',
         cursor: 'pointer',
         transition: 'background 0.12s',
-        background: selected ? 'var(--brand-subtle)' : 'transparent',
-        position: 'relative',
+        background: selected ? 'var(--brand-subtle)' : bgDefault,
+        outline: 'none',
       }}
       onMouseEnter={(e) => { if (!selected) (e.currentTarget as HTMLElement).style.background = 'var(--s2)' }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = selected ? 'var(--brand-subtle)' : 'transparent' }}
+      onMouseLeave={(e) => { if (!selected) (e.currentTarget as HTMLElement).style.background = bgDefault }}
     >
-      {selected && (
-        <div style={{
-          position: 'absolute', left: 0, top: 0, bottom: 0, width: 3,
-          background: 'var(--brand)',
-        }} />
-      )}
-
-      {/* Row 1: code + flag */}
+      {/* Row 1: type pill + code + NEW badge | country flag */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-3)', fontWeight: 500 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <Pill bg={typeColors.bg} text={typeColors.text}>{TYPE_LABEL[lt] || lt}</Pill>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-3)', fontWeight: 500, flexShrink: 0 }}>
             {task.task_code_display || '—'}
           </span>
           {(task.status === TaskStatus.NOT_START) && (
             <span style={{
               fontSize: 9, fontWeight: 700, fontFamily: 'var(--font-mono)', letterSpacing: '0.06em',
               color: 'var(--accent)', background: 'var(--accent-muted)',
-              padding: '1px 4px', borderRadius: 3,
+              padding: '1px 4px', borderRadius: 3, flexShrink: 0,
             }}>NEW</span>
           )}
         </div>
-        <span style={{ fontSize: 14, lineHeight: 1 }}>{countryFlag(task.country)}</span>
+        <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginLeft: 8 }}>{countryFlag(task.country)}</span>
       </div>
 
-      {/* Row 2: title */}
+      {/* Row 2: title — 2-line clamp, wraps for context */}
       <div
         data-testid={`task-title-${task.tsi_id}`}
         style={{
           fontSize: 13.5, fontWeight: selected ? 600 : 500,
-          color: 'var(--text-0)', lineHeight: 1.35,
+          color: 'var(--text-0)', lineHeight: 1.4,
           fontFamily: 'var(--font-body)',
           marginBottom: 8, letterSpacing: '-0.005em',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical' as const,
         }}
       >
         {task.title}
       </div>
 
-      {/* Row 3: pills + pic + deadline */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+      {/* Row 3: urgency + complexity | PIC + deadline */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'nowrap' }}>
         <Pill bg={utColors.bg} text={utColors.text}>{ut}</Pill>
         <Pill bg="var(--s2)" text="var(--text-2)">{cx}</Pill>
-        <Pill bg={typeColors.bg} text={typeColors.text}>{TYPE_LABEL[lt] || lt}</Pill>
 
-        {/* PIC */}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5 }}>
           <PicDot picName={task.pic_name} assignedTo={task.assigned_to} size={18} />
-          <span style={{ fontSize: 11, color: 'var(--text-2)', whiteSpace: 'nowrap', maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{
+            fontSize: 11, color: 'var(--text-2)', whiteSpace: 'nowrap',
+            maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>
             {task.pic_name || '—'}
           </span>
         </div>
 
-        {/* Deadline */}
         {task.due_date && (
           <span data-testid={`task-ddl-${task.tsi_id}`}>
             <DateCountdown dueDate={task.due_date} compact hideOverdue={isTerminal} />
@@ -237,16 +244,19 @@ export function QueueSkeleton() {
   return (
     <div data-testid="queue-skeleton">
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <div style={{ width: 52, height: 10, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+        <div key={i} style={{ padding: '11px 20px 10px', borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ width: 36, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+              <div style={{ width: 44, height: 11, borderRadius: 3, background: 'var(--s3)', animation: 'shimmer 1.5s infinite', alignSelf: 'center' }} />
+            </div>
             <div style={{ width: 20, height: 14, borderRadius: 3, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
           </div>
-          <div style={{ width: '75%', height: 13, borderRadius: 4, marginBottom: 8, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+          <div style={{ width: '80%', height: 13, borderRadius: 4, marginBottom: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
+          <div style={{ width: '55%', height: 13, borderRadius: 4, marginBottom: 8, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
           <div style={{ display: 'flex', gap: 6 }}>
             <div style={{ width: 30, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
             <div style={{ width: 24, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
-            <div style={{ width: 36, height: 16, borderRadius: 4, background: 'var(--s3)', animation: 'shimmer 1.5s infinite' }} />
           </div>
         </div>
       ))}
@@ -259,15 +269,21 @@ export function QueueTable({ tasks: rawTasks, onRowClick, selectedTaskId }: Queu
   const tasks = rawTasks ?? []
 
   if (tasks.length === 0) {
-    return null // parent handles empty state
+    return null
   }
 
   const groups = groupTasks(tasks)
 
   return (
-    <div>
+    <div role="list" aria-label="Task queue">
+      <style>{`
+        .queue-task-row:focus-visible {
+          outline: 2px solid var(--brand);
+          outline-offset: -2px;
+        }
+      `}</style>
       {groups.map((group) => (
-        <div key={group.label}>
+        <div key={group.label} role="group" aria-label={group.label}>
           <GroupHeader icon={group.icon} label={group.label} count={group.tasks.length} />
           {group.tasks.map((task) => (
             <TaskRow

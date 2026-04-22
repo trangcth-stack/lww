@@ -3,6 +3,21 @@ import '@testing-library/jest-dom'
 // Required for React 18 act() to work correctly in jsdom test environment
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
 
+// jsdom does not implement window.matchMedia — provide a stub
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }),
+})
+
 // Polyfill localStorage for vitest/bun environments where it may not be a proper object
 if (typeof globalThis.localStorage === 'undefined' || typeof (globalThis.localStorage as any)?.getItem !== 'function') {
   const _store: Record<string, string> = {}

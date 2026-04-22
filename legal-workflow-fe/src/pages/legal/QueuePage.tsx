@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { QueueTable, QueueSkeleton, PicDot } from '../../components/legal/QueueTable'
 import { QueueFilters, type FilterParams } from '../../components/legal/QueueFilters'
 import { TaskDetailDrawer } from '../../components/legal/TaskDetailDrawer'
@@ -259,6 +259,9 @@ export function QueuePage() {
   const [ingestOpen, setIngestOpen] = useState(false)
   const [activeFilters, setActiveFilters] = useState<FilterParams>({})
   const [viewMode, setViewMode] = useState<'list' | 'board'>('list')
+  const [isMobile, setIsMobile] = useState(false)
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
+  const mobileOverlayRef = useRef<HTMLDivElement>(null)
 
   const loadTasks = useCallback(async (params?: Record<string, string>) => {
     setLoading(true)
@@ -274,6 +277,14 @@ export function QueuePage() {
   }, [])
 
   useEffect(() => { loadTasks() }, [loadTasks])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 899px)')
+    setIsMobile(mq.matches)
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
 
   const handleFilterChange = useCallback((params: FilterParams) => {
     setActiveFilters(params)
@@ -296,7 +307,11 @@ export function QueuePage() {
 
   const handleRefresh = () => { loadTasks(); setDrawerOpen(false) }
   const handleIngestSuccess = (_result: IngestTaskResponse) => { setIngestOpen(false); loadTasks() }
-  const handleRowClick = (task: TSIExtended) => { setSelectedTask(task); setDrawerOpen(false) }
+  const handleRowClick = (task: TSIExtended) => {
+    setSelectedTask(task)
+    setDrawerOpen(false)
+    if (isMobile) setMobileDetailOpen(true)
+  }
   const handleKanbanMove = useCallback(async (tsiId: string, newStatus: string) => {
     await kanbanMove(tsiId, newStatus)
     await loadTasks()
@@ -311,26 +326,26 @@ export function QueuePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
       {/* Top bar */}
-      <div style={{ padding: '16px 24px 12px', borderBottom: '1px solid var(--border)', flexShrink: 0, background: 'var(--s0)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <div>
+      <div style={{ padding: '12px 20px 10px', borderBottom: '1px solid var(--border)', flexShrink: 0, background: 'var(--s0)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
             <h1 style={{
-              fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700,
-              color: 'var(--text-0)', letterSpacing: '-0.02em', margin: 0,
+              fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700,
+              color: 'var(--text-0)', letterSpacing: '-0.02em', margin: 0, flexShrink: 0,
             }}>
-              NOWA200 Queue
+              NOWA200
             </h1>
+            {!loading && (
+              <span style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
+                {tasks.length} tasks
+                {criticalCount > 0 && (
+                  <span style={{ marginLeft: 6, color: 'var(--ut1-text)', fontWeight: 700 }}>
+                    · {criticalCount} critical
+                  </span>
+                )}
+              </span>
+            )}
           </div>
-          {!loading && (
-            <span style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'var(--font-mono)' }}>
-              {tasks.length} tasks
-              {criticalCount > 0 && (
-                <span style={{ marginLeft: 8, color: 'var(--ut1-text)', fontWeight: 600 }}>
-                  · {criticalCount} critical
-                </span>
-              )}
-            </span>
-          )}
           <div style={{ flex: 1 }} />
           {/* View toggle */}
           <div style={{
@@ -410,7 +425,7 @@ export function QueuePage() {
         /* List view — 2-pane */
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           {/* Left pane */}
-          <div style={{ width: '44%', borderRight: '1px solid var(--border)', overflowY: 'auto', flexShrink: 0 }}>
+          <div style={{ width: isMobile ? '100%' : 'clamp(340px, 40%, 460px)', borderRight: isMobile ? 'none' : '1px solid var(--border)', overflowY: 'auto', flexShrink: 0 }}>
             {loading && <QueueSkeleton />}
 
             {error && !loading && (
@@ -456,23 +471,72 @@ export function QueuePage() {
             )}
           </div>
 
-          {/* Right pane */}
-          <div style={{ flex: 1, overflowY: 'auto', background: 'var(--s1)' }}>
-            {selectedTask ? (
-              <InlineDetailPane
-                task={selectedTask}
-                onRefresh={handleRefresh}
-                onOpenFull={() => setDrawerOpen(true)}
-              />
-            ) : (
-              <div style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                height: '100%', color: 'var(--text-3)', gap: 10,
-              }}>
-                <div style={{ fontSize: 32, opacity: 0.2 }}>⚖</div>
-                <p style={{ fontSize: 13, fontFamily: 'var(--font-body)', margin: 0 }}>Select a task to view details</p>
-              </div>
-            )}
+          {/* Right pane — desktop only */}
+          {!isMobile && (
+            <div style={{ flex: 1, overflowY: 'auto', background: 'var(--s1)' }}>
+              {selectedTask ? (
+                <InlineDetailPane
+                  task={selectedTask}
+                  onRefresh={handleRefresh}
+                  onOpenFull={() => setDrawerOpen(true)}
+                />
+              ) : (
+                <div style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  height: '100%', color: 'var(--text-3)', gap: 10,
+                }}>
+                  <div style={{ fontSize: 32, opacity: 0.2 }}>⚖</div>
+                  <p style={{ fontSize: 13, fontFamily: 'var(--font-body)', margin: 0 }}>Select a task to view details</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mobile detail overlay — slides in from right */}
+      {isMobile && selectedTask && (
+        <div
+          ref={mobileOverlayRef}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 50,
+            background: 'var(--s0)',
+            transform: mobileDetailOpen ? 'translateX(0)' : 'translateX(100%)',
+            transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+            display: 'flex', flexDirection: 'column',
+          }}
+          aria-modal="true"
+          role="dialog"
+          aria-label="Task detail"
+        >
+          <div style={{
+            padding: '10px 16px',
+            borderBottom: '1px solid var(--border)',
+            display: 'flex', alignItems: 'center', gap: 10,
+            background: 'var(--s0)', flexShrink: 0,
+          }}>
+            <button
+              onClick={() => setMobileDetailOpen(false)}
+              aria-label="Back to queue"
+              style={{
+                padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 500,
+                fontFamily: 'var(--font-body)', background: 'var(--s2)',
+                border: '1px solid var(--border)', cursor: 'pointer',
+                color: 'var(--text-1)', display: 'flex', alignItems: 'center', gap: 5,
+              }}
+            >
+              ← Queue
+            </button>
+            <span style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {selectedTask.task_code_display}
+            </span>
+          </div>
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            <InlineDetailPane
+              task={selectedTask}
+              onRefresh={() => { setMobileDetailOpen(false); handleRefresh() }}
+              onOpenFull={() => setDrawerOpen(true)}
+            />
           </div>
         </div>
       )}
