@@ -126,22 +126,28 @@ class SheetsService:
 
         rows = db.execute(
             """
-            SELECT vgt_code, goal_name, status, quarter_label, created_at
+            SELECT vgt_code, period_type, period_value, legal_group,
+                   goal_count, actual_count, alignment_score, status, created_at
             FROM vgt
-            ORDER BY quarter_label DESC, vgt_code ASC
+            ORDER BY period_value DESC, vgt_code ASC
             """
         ).fetchall()
 
-        header = ["VGT Code", "Goal", "Status", "Quarter", "Created"]
+        header = ["VGT Code", "Period Type", "Period", "Legal Group", "Goal", "Actual", "Score %", "Status", "Created"]
         data = [header]
         for r in rows:
-            data.append([r[0] or "", r[1] or "", r[2] or "", r[3] or "", (r[4] or "")[:10]])
+            data.append([
+                r[0] or "", r[1] or "", r[2] or "", r[3] or "",
+                r[4] or 0, r[5] or 0,
+                round(r[6] or 0, 1),
+                r[7] or "", (r[8] or "")[:10],
+            ])
 
         spreadsheet = self._open_sheet()
         ws = self._get_or_create_tab(spreadsheet, self._tab_vgt)
         ws.clear()
         ws.update(range_name="A1", values=data)
-        ws.format("A1:E1", {"textFormat": {"bold": True}})
+        ws.format("A1:I1", {"textFormat": {"bold": True}})
 
         logger.info(f"[SheetsService] Voi Tổng tab synced: {len(rows)} goals")
         return {"synced": len(rows), "tab": self._tab_vgt}
