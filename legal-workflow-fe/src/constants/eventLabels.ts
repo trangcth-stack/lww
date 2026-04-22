@@ -1,0 +1,26 @@
+import { EventType } from '../types/lf410'
+
+export const EVENT_LABELS: Record<string, string> = {
+  [EventType.CREATE]: 'Tạo task',
+  [EventType.UPLOAD]: 'Upload file',
+  [EventType.VIEW]: 'Xem task',
+  [EventType.UPDATE]: 'Cập nhật task',
+  [EventType.COMMENT]: 'Bình luận',
+  [EventType.APPROVE]: 'Phê duyệt',
+  [EventType.REJECT]: 'Từ chối',
+  [EventType.REASSIGN]: 'Chuyển người xử lý',
+  [EventType.REQUEST_RECEIVED]: 'Nhận yêu cầu',
+  [EventType.TASK_INGESTED]: 'Nhập vào NOWA200',
+  [EventType.AUTO_ASSIGNED]: 'Phân công tự động',
+  [EventType.MANAGER_REVIEWED]: 'Sếp đã review',
+  [EventType.ASSIGNMENT_SET]: 'Đã phân công',
+  [EventType.STATUS_UPDATE]: 'Cập nhật hiện trạng',
+  [EventType.BLOCKER_REPORTED]: 'Báo cáo blocker',
+  [EventType.ESCALATION_BOD]: 'Escalate lên BOD',
+  [EventType.DAILY_REVIEW]: 'Review hàng ngày',
+  [EventType.COORDINATION_ACTION]: 'Điều phối',
+  [EventType.WEEKLY_REPORT_SUBMITTED]: 'Nộp báo cáo tuần',
+  [EventType.DONE_CHECKLIST_PASS]: 'Hoàn thành checklist',
+  [EventType.MONTHLY_REVIEW]: 'Review tháng',
+  [EventType.QUARTERLY_ALIGNMENT]: 'Đối chiếu quý',
+}

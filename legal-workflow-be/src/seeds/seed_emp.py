@@ -8,7 +8,7 @@ EMP_SEED = [
     EMP(emp_id="EMP-001", emp_code="TiepTA", emp_name="Tran Anh Tiep",
         email="tiepta@apero.vn", department="CDT-LEGAL", position="Legal Manager"),
     EMP(emp_id="EMP-002", emp_code="TrungNV", emp_name="Nguyen Van Trung",
-        email="trungnv@apero.vn", department="CDT-LEGAL", position="Legal Specialist"),
+        email="trungnv1@apero.vn", department="CDT-MGMT", position="COO"),
     EMP(emp_id="EMP-003", emp_code="HuongLT", emp_name="Le Thi Huong",
         email="huonglt@apero.vn", department="CDT-LEGAL", position="Legal Intern"),
     EMP(emp_id="EMP-004", emp_code="MinhPT", emp_name="Pham Thanh Minh",

@@ -34,10 +34,11 @@ function isTokenValid(token: string | null): boolean {
     return true
   } catch { return false }
 }
-const savedToken = localStorage.getItem('lww_token')
+const _ls = (typeof localStorage !== 'undefined' && typeof (localStorage as any).getItem === 'function') ? localStorage : null
+const savedToken = _ls?.getItem('lww_token') ?? null
 const validToken = isTokenValid(savedToken) ? savedToken : null
 const savedUser = validToken ? (() => {
-  try { const s = localStorage.getItem('lww_user'); return s ? JSON.parse(s) : null } catch { return null }
+  try { const s = _ls?.getItem('lww_user') ?? null; return s ? JSON.parse(s) : null } catch { return null }
 })() : null
 
 export const useAuthStore = create<AuthState>((set) => ({

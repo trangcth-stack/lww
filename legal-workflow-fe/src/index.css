@@ -1,1 +1,148 @@
 @import "tailwindcss";
+
+/* ─── Design Tokens — Legal Workflow ─────────────────────────────────────── */
+:root {
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ── Surfaces — warm-tinted toward hue 89 ── */
+  --s0: oklch(1.000 0.000 89);   /* pure white — modal, card face */
+  --s1: oklch(0.987 0.004 89);   /* main content background */
+  --s2: oklch(0.972 0.008 89);   /* sidebar, filter row */
+  --s3: oklch(0.950 0.012 89);   /* chip bg, view-switcher */
+  --s4: oklch(0.912 0.012 89);   /* borders, dividers */
+  --s5: oklch(0.862 0.014 89);   /* stronger borders, hover accents */
+
+  /* ── Text — warm near-blacks (≈ ink scale) ── */
+  --text-0: oklch(0.13 0.015 89);  /* primary headings (≈ ink-900) */
+  --text-1: oklch(0.34 0.010 89);  /* body text (≈ ink-700) */
+  --text-2: oklch(0.58 0.007 89);  /* secondary / nav items (≈ ink-500) */
+  --text-3: oklch(0.70 0.006 89);  /* muted / placeholders (≈ ink-400) */
+
+  /* ── Brand gold ── */
+  --brand:       oklch(0.78 0.148 89);      /* primary brand, logo, active nav */
+  --brand-dark:  oklch(0.58 0.142 89);      /* text on brand-50 surfaces */
+  --brand-50:    oklch(0.980 0.016 89);     /* active nav bg */
+  --brand-100:   oklch(0.952 0.034 89);     /* subtle tint */
+  --brand-200:   oklch(0.900 0.062 89);     /* banner border, stronger tint */
+  /* Aliases for backward compat */
+  --brand-subtle: var(--brand-50);
+  --brand-muted:  var(--brand-100);
+  --brand-light:  var(--brand-200);
+
+  /* ── Accent — refined indigo ── */
+  --accent:      oklch(0.44 0.120 262);
+  --accent-50:   oklch(0.972 0.012 262);    /* selected task bg, readonly note */
+  --accent-100:  oklch(0.934 0.024 262);
+  --accent-200:  oklch(0.868 0.048 262);
+  /* Aliases for backward compat */
+  --accent-muted: var(--accent-50);
+  --accent-light: var(--accent-100);
+
+  /* ── Border ── */
+  --border:       var(--s4);
+  --border-focus: var(--brand);
+
+  /* ── Shadows — warm-tinted ── */
+  --shadow-sm: 0 1px 3px oklch(0.13 0.015 89 / 0.05), 0 1px 2px oklch(0.13 0.015 89 / 0.03);
+  --shadow:    0 4px 12px oklch(0.13 0.015 89 / 0.07);
+  --shadow-lg: 0 12px 40px oklch(0.13 0.015 89 / 0.13);
+
+  /* ── Urgency ── */
+  --ut1-bg:   oklch(0.972 0.020 25);
+  --ut1-text: oklch(0.45 0.150 25);
+  --ut1-ring: oklch(0.900 0.048 25);
+
+  --ut2-bg:   oklch(0.972 0.020 52);
+  --ut2-text: oklch(0.50 0.130 52);
+  --ut2-ring: oklch(0.900 0.042 52);
+
+  --ut3-bg:   oklch(0.972 0.018 142);
+  --ut3-text: oklch(0.42 0.110 142);
+  --ut3-ring: oklch(0.900 0.040 142);
+
+  /* ── Semantic — green / red / orange / purple / amber ── */
+  --green:      oklch(0.52 0.138 142);
+  --green-50:   oklch(0.972 0.018 142);
+  --green-100:  oklch(0.930 0.040 142);
+
+  --red:        oklch(0.54 0.185 25);
+  --red-50:     oklch(0.972 0.020 25);
+  --red-100:    oklch(0.930 0.048 25);
+
+  --orange:     oklch(0.62 0.162 52);
+  --orange-50:  oklch(0.972 0.018 52);
+  --orange-100: oklch(0.930 0.042 52);
+
+  --purple:     oklch(0.46 0.178 298);
+  --purple-50:  oklch(0.972 0.016 298);
+  --purple-100: oklch(0.930 0.036 298);
+
+  --amber:      oklch(0.62 0.148 70);       /* WAITING_APPROVAL / pending states */
+  --amber-50:   oklch(0.972 0.020 70);
+  --amber-100:  oklch(0.930 0.050 70);
+
+  /* ── Legal type colors ── */
+  --type-ip-bg:      oklch(0.972 0.016 298);  /* A_ASSET: IP/Trademark — purple tint */
+  --type-ip-text:    oklch(0.46 0.178 298);
+  --type-entity-bg:  oklch(0.972 0.012 262);  /* E_ENTITY — indigo tint */
+  --type-entity-text: oklch(0.44 0.120 262);
+  --type-labor-bg:   oklch(0.972 0.020 70);   /* L_LABOR — amber tint */
+  --type-labor-text: oklch(0.52 0.130 70);
+
+  /* ── Modal ── */
+  --modal-backdrop: oklch(0.10 0.010 89 / 0.40);
+  --modal-radius: 12px;
+
+  /* ── Spacing scale — 4pt base ── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-12: 48px;
+}
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--s1);
+  color: var(--text-1);
+  line-height: 1.55;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--text-0);
+  line-height: 1.2;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
+/* ─── Scrollbar — subtle ─────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* ─── Focus ring ─────────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ─── Selection ──────────────────────────────────────────────────────────── */
+::selection {
+  background: var(--brand-muted);
+  color: var(--text-0);
+}

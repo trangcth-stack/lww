@@ -152,9 +152,13 @@ async def get_my_tasks(
             if t.assigned_to: all_codes.add(t.assigned_to)
     _batch_load_names(all_codes, emp_repository)
 
+    # Exclude LF410 tasks (those with urgency_level) — they belong to NOWA200 Queue
+    def _is_lf2_task(t) -> bool:
+        return not getattr(t, "urgency_level", None)
+
     if is_admin:
-        # SEC4/Approver: show ALL L1 root tasks
-        root_tsis = [t for t in all_tsis if t.my_parent_task is None]
+        # SEC4/Approver: show ALL L1 root tasks (LF2 only)
+        root_tsis = [t for t in all_tsis if t.my_parent_task is None and _is_lf2_task(t)]
         for root_tsi in root_tsis:
             entry = _build_root_entry(root_tsi, all_tsis, emp_repository, tst_repository)
             if status_match and entry["status"] not in status_match:
@@ -175,6 +179,8 @@ async def get_my_tasks(
         for tsi in all_tsis:
             if tsi.my_parent_task is not None:
                 continue  # Skip non-root tasks
+            if not _is_lf2_task(tsi):
+                continue  # Skip LF410 tasks
 
             requested_by = tsi.requested_by or ""
             assigned_to = tsi.assigned_to or ""

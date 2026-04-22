@@ -11,6 +11,12 @@ import { ConfigFiltersPage } from './pages/ConfigFiltersPage'
 import { SLAReportPage } from './pages/SLAReportPage'
 import { WorkloadReportPage } from './pages/WorkloadReportPage'
 import { LoginPage } from './pages/LoginPage'
+import { QueuePage } from './pages/legal/QueuePage'
+import { DailyReviewPage } from './pages/legal/DailyReviewPage'
+import { WeeklyReportPage } from './pages/legal/WeeklyReportPage'
+import { VoiTongPage } from './pages/legal/VoiTongPage'
+import { ARLConfigPage } from './pages/legal/ARLConfigPage'
+import { ManagerTriagePage } from './pages/legal/ManagerTriagePage'
 import { useAuthStore } from './stores/auth.store'
 
 function App() {
@@ -27,7 +33,8 @@ function App() {
         ) : (
           <>
             <Route path="/legal" element={<AppLayout />}>
-              <Route index element={<DashboardPage />} />
+              <Route index element={<Navigate to="/legal/queue" replace />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="tasks" element={<MyTasksPage />} />
               <Route path="tasks/new" element={<CreateTaskPage />} />
               <Route path="tasks/:id" element={<TaskDetailPage />} />
@@ -38,9 +45,16 @@ function App() {
               <Route path="reports/sla" element={<SLAReportPage />} />
               <Route path="reports/workload" element={<WorkloadReportPage />} />
               <Route path="settings" element={<div>Settings</div>} />
+              {/* LF410 Routes */}
+              <Route path="queue" element={<QueuePage />} />
+              <Route path="daily-review" element={<DailyReviewPage />} />
+              <Route path="weekly-report" element={<WeeklyReportPage />} />
+              <Route path="voi-tong" element={<VoiTongPage />} />
+              <Route path="config/assignment-rules" element={<ARLConfigPage />} />
+              <Route path="manager-triage" element={<ManagerTriagePage />} />
             </Route>
-            <Route path="/login" element={<Navigate to="/legal" replace />} />
-            <Route path="*" element={<Navigate to="/legal" replace />} />
+            <Route path="/login" element={<Navigate to="/legal/queue" replace />} />
+            <Route path="*" element={<Navigate to="/legal/queue" replace />} />
           </>
         )}
       </Routes>

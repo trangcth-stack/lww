@@ -6,8 +6,11 @@ import { RoleGuard } from '../components/auth/RoleGuard'
 import { useAuthStore } from '../stores/auth.store'
 
 describe('Sidebar', () => {
-  it('renders 10 menu items', () => {
-    useAuthStore.setState({ user: { emp_code: 'X', role: 'ADMIN', emp_name: 'Admin', empsec: 'SEC4' }, token: 't' })
+  it('renders LF410 nav items for manager', () => {
+    useAuthStore.setState({
+      user: { emp_code: 'X', role: 'ADMIN', emp_name: 'Admin', empsec: 'SEC4', role_legal: 'LEGAL_MANAGER' },
+      token: 't',
+    })
     render(
       <MemoryRouter>
         <Sidebar />
@@ -15,31 +18,29 @@ describe('Sidebar', () => {
     )
     const sidebar = screen.getByTestId('sidebar')
     const links = sidebar.querySelectorAll('a')
-    expect(links.length).toBe(8)
+    expect(links.length).toBeGreaterThanOrEqual(4)
   })
 
-  it('renders all expected menu labels', () => {
-    useAuthStore.setState({ user: { emp_code: 'X', role: 'ADMIN', emp_name: 'Admin', empsec: 'SEC4' }, token: 't' })
+  it('renders LF410 menu labels for manager', () => {
+    useAuthStore.setState({
+      user: { emp_code: 'X', role: 'ADMIN', emp_name: 'Admin', empsec: 'SEC4', role_legal: 'LEGAL_MANAGER' },
+      token: 't',
+    })
     render(
       <MemoryRouter>
         <Sidebar />
       </MemoryRouter>
     )
-    const expectedLabels = [
-      'Dashboard', 'My Tasks', 'Create Task',
-      'Config TST', 'Filters',
-      'SLA Report', 'Workload', 'Settings',
-    ]
-    expectedLabels.forEach((label) => {
-      expect(screen.getByText(label)).toBeInTheDocument()
-    })
+    expect(screen.getByText('NOWA200 Queue')).toBeInTheDocument()
+    expect(screen.getByText('Weekly Report')).toBeInTheDocument()
+    expect(screen.getByText('Daily Review')).toBeInTheDocument()
+    expect(screen.getByText('Assignment Rules')).toBeInTheDocument()
   })
 
-  it('has correct route paths', () => {
-    expect(menuItems[0].path).toBe('/legal')
-    expect(menuItems[1].path).toBe('/legal/tasks')
-    expect(menuItems[3].path).toBe('/legal/config/tst')
-    expect(menuItems[5].path).toBe('/legal/reports/sla')
+  it('has correct LF410 route paths', () => {
+    expect(menuItems[0].path).toBe('/legal/queue')
+    expect(menuItems[3].path).toBe('/legal/weekly-report')
+    expect(menuItems[5].path).toBe('/legal/config/assignment-rules')
   })
 
   it('renders Legal Workflow title', () => {

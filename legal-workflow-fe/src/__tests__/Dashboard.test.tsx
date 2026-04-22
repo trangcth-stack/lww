@@ -39,7 +39,7 @@ describe('DashboardPage', () => {
       expect(screen.getByTestId('card-pending')).toBeInTheDocument()
     })
 
-    expect(screen.getByTestId('card-in-progress')).toBeInTheDocument()
+    expect(screen.getByTestId('card-in_progress')).toBeInTheDocument()
     expect(screen.getByTestId('card-completed')).toBeInTheDocument()
     expect(screen.getByTestId('card-overdue')).toBeInTheDocument()
   })

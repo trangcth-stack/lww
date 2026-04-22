@@ -1,0 +1,1 @@
+"""ARL (AssignmentRule) entity module."""

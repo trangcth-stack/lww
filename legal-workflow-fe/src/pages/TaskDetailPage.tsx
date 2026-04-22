@@ -90,7 +90,7 @@ const EVENT_COLORS: Record<string, string> = {
   UPDATE: 'bg-yellow-100 text-yellow-800',
 }
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8100'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 function resolveFileUrl(url: string | undefined, forDownload = false): string {
   if (!url) return ''

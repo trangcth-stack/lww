@@ -42,7 +42,7 @@ class MockPermissionService:
             emp_code="F.00061", emp_name="GiangPNT", google_email="giangpnt@apero.vn",
             empgrade="TM0", empsec=SecLevel.SEC3, pt_allowed="AllPT",
             cdt_allowed="MyCDT", krf_level=7, cdt_1="AST",
-            cdt="CAH_Astronex I TAM_Marketing", role_legal="User",
+            cdt="CAH_Astronex I TAM_Marketing", role_legal="LEGAL_MANAGER",
         ),
         SecPermission(
             emp_code="F.00041", emp_name="HoangDNH", google_email="hoangdnh@apero.vn",
@@ -61,6 +61,12 @@ class MockPermissionService:
             empgrade="SM1", empsec=SecLevel.SEC4, pt_allowed="AllPT",
             cdt_allowed="AllCDT", krf_level=7, cdt_1="HQ1",
             cdt="SHQ1_Headquarters1 I TTE_Tech I I TTES_Legal", role_legal="Approver",
+        ),
+        SecPermission(
+            emp_code="HuongLT", emp_name="Le Thi Huong", google_email="huonglt@apero.vn",
+            empgrade="LX2", empsec=SecLevel.SEC2, pt_allowed="MyPT",
+            cdt_allowed="MyCDT", krf_level=3, cdt_1="HQ1",
+            cdt="SHQ1_Headquarters1 I TTE_Tech I I TTES_Legal", role_legal="User",
         ),
     ] + EXCEPTION_USERS
 

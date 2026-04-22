@@ -29,17 +29,48 @@ async def get_current_user(request: Request) -> dict:
     return payload
 
 
+def _resolve_effective_role(user: dict) -> str:
+    """Resolve the effective role from JWT payload.
+
+    SEC permission model has role_legal (Approver, Checker, User) + empsec (SEC1-4).
+    Map these to the role names used in require_roles():
+      - empsec=SEC4 → ADMIN
+      - role_legal=Approver → LEGAL_MANAGER
+      - role_legal=Checker → LEGAL_MANAGER
+      - Explicit 'role' field (if present) takes precedence
+    """
+    # If explicit role field exists (e.g. from legacy flows), use it
+    if user.get("role"):
+        return user["role"]
+
+    # Map SEC permission fields to LF410 roles
+    role_legal = user.get("role_legal", "")
+    empsec = user.get("empsec", "")
+
+    if empsec == "SEC4":
+        return "ADMIN"
+    if role_legal in ("Approver", "Checker"):
+        return "LEGAL_MANAGER"
+
+    return role_legal or "USER"
+
+
 def require_roles(allowed_roles: list[str]) -> Callable:
     """Dependency factory: restrict endpoint to specific roles.
 
     Usage: Depends(require_roles(["ADMIN", "LEGAL_MANAGER"]))
+
+    Resolves effective role from JWT payload which may contain:
+      - role (explicit, from legacy flows)
+      - role_legal + empsec (from SEC permission service)
     """
     async def _check_role(request: Request) -> dict:
         user = await get_current_user(request)
-        if user.get("role") not in allowed_roles:
+        effective_role = _resolve_effective_role(user)
+        if effective_role not in allowed_roles:
             raise HTTPException(
                 status_code=403,
-                detail=f"Role '{user.get('role')}' not in allowed roles: {allowed_roles}",
+                detail=f"Role '{effective_role}' not in allowed roles: {allowed_roles}",
             )
         return user
 

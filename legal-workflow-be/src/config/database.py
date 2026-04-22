@@ -9,7 +9,8 @@ import re
 import sqlite3
 
 _connection = None
-_db_path: str | None = None
+from typing import Optional
+_db_path: Optional[str] = None
 
 
 def _use_pg() -> bool:
@@ -151,7 +152,8 @@ CREATE TABLE IF NOT EXISTS tst (
     sla_days INTEGER,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    manager_context TEXT
 );
 
 CREATE TABLE IF NOT EXISTS tnt (
@@ -242,7 +244,21 @@ CREATE TABLE IF NOT EXISTS tsi (
     current_tst_id TEXT,
     metadata TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    -- LF410 Phase 1: +10 fields
+    urgency_level TEXT,
+    complexity_level TEXT,
+    legal_type TEXT,
+    request_channel TEXT,
+    requested_by_external TEXT,
+    main_supporter_id TEXT,
+    drive_link TEXT,
+    vendor_used TEXT,
+    cancel_reason TEXT,
+    task_code_display TEXT,
+    -- VGT-03: COO bottleneck tracking
+    waiting_for_role TEXT,
+    awaiting_approval_since TEXT
 );
 
 CREATE TABLE IF NOT EXISTS tsi_counter (
@@ -305,6 +321,113 @@ CREATE TABLE IF NOT EXISTS tst_tdt (
     is_required INTEGER DEFAULT 0,
     PRIMARY KEY (tst_id, tdt_id)
 );
+
+-- LF410 Phase 1: New entity tables
+CREATE TABLE IF NOT EXISTS plg (
+    plg_id TEXT PRIMARY KEY,
+    urgency_code TEXT NOT NULL UNIQUE,
+    urgency_name TEXT NOT NULL,
+    color TEXT,
+    review_frequency TEXT,
+    description TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clg (
+    clg_id TEXT PRIMARY KEY,
+    complexity_code TEXT NOT NULL UNIQUE,
+    complexity_name TEXT NOT NULL,
+    description TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS arl (
+    arl_id TEXT PRIMARY KEY,
+    arl_code TEXT NOT NULL UNIQUE,
+    arl_group TEXT NOT NULL,
+    arl_name TEXT NOT NULL,
+    priority_order INTEGER NOT NULL DEFAULT 0,
+    country_scope TEXT,
+    keyword_match TEXT,
+    legal_type_match TEXT,
+    tst_id_match TEXT,
+    complexity_scope TEXT,
+    default_pic_id TEXT,
+    default_backup_id TEXT,
+    sla_hours INTEGER,
+    sla_days_suffix TEXT,
+    description TEXT,
+    example_tasks TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wrp (
+    wrp_id TEXT PRIMARY KEY,
+    wrp_code TEXT,
+    emp_id TEXT NOT NULL,
+    week_start TEXT NOT NULL,
+    week_end TEXT,
+    section_a_data TEXT,
+    section_b_data TEXT,
+    section_c_data TEXT,
+    section_d_data TEXT,
+    section_e_data TEXT,
+    status TEXT NOT NULL DEFAULT 'DRAFT',
+    submitted_at TEXT,
+    reviewed_by TEXT,
+    reviewed_at TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- LF410 Phase 4: VGT (Voi Tổng — Strategic Alignment)
+CREATE TABLE IF NOT EXISTS vgt (
+    vgt_id TEXT PRIMARY KEY,
+    vgt_code TEXT UNIQUE,
+    period_type TEXT NOT NULL,
+    period_value TEXT NOT NULL,
+    legal_group TEXT NOT NULL,
+    goal_count INTEGER NOT NULL DEFAULT 0,
+    actual_count INTEGER NOT NULL DEFAULT 0,
+    alignment_score REAL DEFAULT 0,
+    created_by TEXT,
+    status TEXT DEFAULT 'ACTIVE',
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- VGT Enhancements: system config KV + system-scoped log
+CREATE TABLE IF NOT EXISTS lww_system_config (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS system_log (
+    log_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    payload TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tsev_created_at ON tsev(created_at);
+CREATE INDEX IF NOT EXISTS idx_tsi_status_waiting ON tsi(status, waiting_for_role);
+
+INSERT OR IGNORE INTO lww_system_config (key, value, updated_at)
+VALUES
+    ('default_delegate_emp_id', 'EMP-001', datetime('now')),
+    ('vacation_mode_until', NULL, datetime('now')),
+    ('last_inactivity_alert_ts', NULL, datetime('now'));
 """
 
 SCHEMA_PG = """
@@ -318,7 +441,8 @@ CREATE TABLE IF NOT EXISTS tst (
     sla_days INTEGER,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    manager_context TEXT
 );
 
 CREATE TABLE IF NOT EXISTS tnt (
@@ -409,7 +533,21 @@ CREATE TABLE IF NOT EXISTS tsi (
     current_tst_id TEXT,
     metadata TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    -- LF410 Phase 1: +10 fields
+    urgency_level TEXT,
+    complexity_level TEXT,
+    legal_type TEXT,
+    request_channel TEXT,
+    requested_by_external TEXT,
+    main_supporter_id TEXT,
+    drive_link TEXT,
+    vendor_used TEXT,
+    cancel_reason TEXT,
+    task_code_display TEXT,
+    -- VGT-03: COO bottleneck tracking
+    waiting_for_role TEXT,
+    awaiting_approval_since TEXT
 );
 
 CREATE TABLE IF NOT EXISTS tsi_counter (
@@ -472,6 +610,114 @@ CREATE TABLE IF NOT EXISTS tst_tdt (
     is_required INTEGER DEFAULT 0,
     PRIMARY KEY (tst_id, tdt_id)
 );
+
+-- LF410 Phase 1: New entity tables
+CREATE TABLE IF NOT EXISTS plg (
+    plg_id TEXT PRIMARY KEY,
+    urgency_code TEXT NOT NULL UNIQUE,
+    urgency_name TEXT NOT NULL,
+    color TEXT,
+    review_frequency TEXT,
+    description TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clg (
+    clg_id TEXT PRIMARY KEY,
+    complexity_code TEXT NOT NULL UNIQUE,
+    complexity_name TEXT NOT NULL,
+    description TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS arl (
+    arl_id TEXT PRIMARY KEY,
+    arl_code TEXT NOT NULL UNIQUE,
+    arl_group TEXT NOT NULL,
+    arl_name TEXT NOT NULL,
+    priority_order INTEGER NOT NULL DEFAULT 0,
+    country_scope TEXT,
+    keyword_match TEXT,
+    legal_type_match TEXT,
+    tst_id_match TEXT,
+    complexity_scope TEXT,
+    default_pic_id TEXT,
+    default_backup_id TEXT,
+    sla_hours INTEGER,
+    sla_days_suffix TEXT,
+    description TEXT,
+    example_tasks TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wrp (
+    wrp_id TEXT PRIMARY KEY,
+    wrp_code TEXT,
+    emp_id TEXT NOT NULL,
+    week_start TEXT NOT NULL,
+    week_end TEXT,
+    section_a_data TEXT,
+    section_b_data TEXT,
+    section_c_data TEXT,
+    section_d_data TEXT,
+    section_e_data TEXT,
+    status TEXT NOT NULL DEFAULT 'DRAFT',
+    submitted_at TEXT,
+    reviewed_by TEXT,
+    reviewed_at TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- LF410 Phase 4: VGT (Voi Tổng — Strategic Alignment)
+CREATE TABLE IF NOT EXISTS vgt (
+    vgt_id TEXT PRIMARY KEY,
+    vgt_code TEXT UNIQUE,
+    period_type TEXT NOT NULL,
+    period_value TEXT NOT NULL,
+    legal_group TEXT NOT NULL,
+    goal_count INTEGER NOT NULL DEFAULT 0,
+    actual_count INTEGER NOT NULL DEFAULT 0,
+    alignment_score REAL DEFAULT 0,
+    created_by TEXT,
+    status TEXT DEFAULT 'ACTIVE',
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- VGT Enhancements: system config KV + system-scoped log
+CREATE TABLE IF NOT EXISTS lww_system_config (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS system_log (
+    log_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    payload TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tsev_created_at ON tsev(created_at);
+CREATE INDEX IF NOT EXISTS idx_tsi_status_waiting ON tsi(status, waiting_for_role);
+
+INSERT INTO lww_system_config (key, value, updated_at)
+VALUES
+    ('default_delegate_emp_id', 'EMP-001', NOW()::TEXT),
+    ('vacation_mode_until', NULL, NOW()::TEXT),
+    ('last_inactivity_alert_ts', NULL, NOW()::TEXT)
+ON CONFLICT (key) DO NOTHING;
 """
 
 SCHEMA = SCHEMA_SQLITE

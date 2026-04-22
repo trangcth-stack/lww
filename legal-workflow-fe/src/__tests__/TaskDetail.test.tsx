@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TaskDetailPage } from '../pages/TaskDetailPage'
 
@@ -16,36 +16,56 @@ vi.mock('../services/api', () => ({
 
 import api from '../services/api'
 
+// Mock data using component's expected interface: { tsi, progress, documents, events }
 const mockTaskDetail = {
-  id: 1,
-  code: 'LGL-001',
-  title: 'Copyright Review Request',
-  status: 'IN_PROGRESS',
-  requester: 'John Doe',
-  assignee: 'Jane Smith',
-  created_at: '2026-03-01',
-  due_date: '2026-04-01',
-  type_l1: 'COPYRIGHT',
-  progress_tree: [
+  tsi: {
+    tsi_id: '1',
+    tsi_code: 'LGL-001',
+    title: 'Copyright Review Request',
+    status: 'IN_PROGRESS',
+    priority: 'HIGH',
+    due_date: '2026-04-01',
+    assigned_to: 'Jane Smith',
+    created_at: '2026-03-01',
+  },
+  progress: [
     {
-      id: 1,
-      code: 'TST-1',
-      name: 'Initial Review',
+      tsi_id: 'l1-1',
+      tst_id: 'TST-1',
+      tst_name: 'Initial Review',
+      tst_level: 1,
       status: 'COMPLETED',
       children: [
-        { id: 2, code: 'TST-1.1', name: 'Document Check', status: 'COMPLETED', children: [] },
-        { id: 3, code: 'TST-1.2', name: 'Legal Analysis', status: 'IN_PROGRESS', children: [] },
+        {
+          tsi_id: 'l2-1',
+          tst_id: 'TST-1.1',
+          tst_name: 'Document Check',
+          tst_level: 2,
+          status: 'COMPLETED',
+          children: [
+            {
+              tsi_id: 'l3-1',
+              tst_id: 'TST-1.1.1',
+              tst_name: 'Legal Analysis',
+              tst_level: 3,
+              status: 'IN_PROGRESS',
+              children: [],
+            },
+          ],
+        },
       ],
     },
   ],
   documents: [
-    { id: 1, file_name: 'contract.pdf', version: 1, uploaded_by: 'John Doe', uploaded_at: '2026-03-01' },
-    { id: 2, file_name: 'amendment.docx', version: 2, uploaded_by: 'Jane Smith', uploaded_at: '2026-03-10' },
+    { tdi_id: 'd1', file_name: 'contract.pdf', version: 1, uploaded_by: 'John Doe', uploaded_at: '2026-03-01' },
+    { tdi_id: 'd2', file_name: 'amendment.docx', version: 2, uploaded_by: 'Jane Smith', uploaded_at: '2026-03-10' },
   ],
-  event_log: [
-    { id: 1, action: 'Task Created', actor: 'John Doe', created_at: '2026-03-01', detail: 'Initial creation' },
-    { id: 2, action: 'Status Changed', actor: 'Jane Smith', created_at: '2026-03-05', detail: 'Moved to IN_PROGRESS' },
+  events: [
+    { id: 'e1', event_type: 'Task Created', emp_id: 'John Doe', created_at: '2026-03-01', event_data: 'Initial creation' },
+    { id: 'e2', event_type: 'Status Changed', emp_id: 'Jane Smith', created_at: '2026-03-05', event_data: 'Moved to IN_PROGRESS' },
   ],
+  assignments: [],
+  filters: [],
 }
 
 function renderWithRouter() {
@@ -61,11 +81,13 @@ function renderWithRouter() {
 describe('TaskDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // First call: task data; subsequent calls (metadata, emp): null response
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: mockTaskDetail })
+      .mockResolvedValue({ data: null })
   })
 
   it('renders task info header', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: mockTaskDetail })
-
     renderWithRouter()
 
     await waitFor(() => {
@@ -77,8 +99,6 @@ describe('TaskDetailPage', () => {
   })
 
   it('renders progress tree section', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: mockTaskDetail })
-
     renderWithRouter()
 
     await waitFor(() => {
@@ -89,30 +109,34 @@ describe('TaskDetailPage', () => {
   })
 
   it('renders documents section', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: mockTaskDetail })
-
     renderWithRouter()
 
     await waitFor(() => {
       expect(screen.getByTestId('documents-section')).toBeInTheDocument()
     })
 
-    expect(screen.getByText('Documents')).toBeInTheDocument()
+    // Component renders "Documents (N)" — use regex for partial match
+    expect(screen.getByText(/Documents/)).toBeInTheDocument()
     expect(screen.getByText('contract.pdf')).toBeInTheDocument()
     expect(screen.getByText('amendment.docx')).toBeInTheDocument()
   })
 
   it('renders event log section', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({ data: mockTaskDetail })
-
     renderWithRouter()
 
     await waitFor(() => {
       expect(screen.getByTestId('event-log-section')).toBeInTheDocument()
     })
 
-    expect(screen.getByText('Event Log')).toBeInTheDocument()
-    expect(screen.getByText('Task Created')).toBeInTheDocument()
-    expect(screen.getByText('Status Changed')).toBeInTheDocument()
+    // Component renders "Event Log (N) ▼" — use regex
+    expect(screen.getByText(/Event Log/)).toBeInTheDocument()
+
+    // Expand the event log by clicking the button
+    fireEvent.click(screen.getByText(/Event Log/))
+
+    await waitFor(() => {
+      expect(screen.getByText('Task Created')).toBeInTheDocument()
+      expect(screen.getByText('Status Changed')).toBeInTheDocument()
+    })
   })
 })
