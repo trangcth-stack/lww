@@ -1,0 +1,54 @@
+name: Register Discord Slash Commands
+
+on:
+  workflow_dispatch:  # Chạy thủ công từ GitHub UI
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Register /nhap-task command
+        run: |
+          python3 << 'PYEOF'
+          import json, urllib.request, urllib.error, sys
+
+          APP_ID = "${{ secrets.DISCORD_APP_ID }}"
+          BOT_TOKEN = "${{ secrets.DISCORD_BOT_TOKEN }}"
+          url = f"https://discord.com/api/v10/applications/{APP_ID}/commands"
+
+          payload = json.dumps({
+              "name": "nhap-task",
+              "type": 1,
+              "description": "Nhập yêu cầu pháp lý mới vào hệ thống LWW",
+              "options": [
+                  {"name": "title", "type": 3, "description": "Tiêu đề task (bắt buộc)", "required": True},
+                  {"name": "legal_type", "type": 3, "description": "Loại pháp lý", "required": True,
+                   "choices": [
+                       {"name": "A — IP / Tài sản", "value": "A_ASSET"},
+                       {"name": "E — Pháp nhân", "value": "E_ENTITY"},
+                       {"name": "L — Lao động", "value": "L_LABOR"}
+                   ]},
+                  {"name": "urgency", "type": 3, "description": "Mức độ khẩn", "required": False,
+                   "choices": [
+                       {"name": "UT1 — Khẩn cấp", "value": "UT1"},
+                       {"name": "UT2 — Bình thường", "value": "UT2"},
+                       {"name": "UT3 — Thấp", "value": "UT3"}
+                   ]}
+              ]
+          }).encode()
+
+          req = urllib.request.Request(url, data=payload, method="POST")
+          req.add_header("Authorization", f"Bot {BOT_TOKEN}")
+          req.add_header("Content-Type", "application/json")
+
+          try:
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  data = json.loads(r.read().decode())
+                  print(f"✅ HTTP {r.status} — Command registered!")
+                  print(f"   ID: {data.get('id')}")
+                  print(f"   Name: /{data.get('name')}")
+          except urllib.error.HTTPError as e:
+              print(f"❌ HTTP {e.code}: {e.reason}")
+              print(e.read().decode())
+              sys.exit(1)
+          PYEOF
