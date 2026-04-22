@@ -26,8 +26,12 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
 
-    # Discord notifications
+    # Discord notifications (outbound webhook)
     DISCORD_WEBHOOK_URL: str = ""
+    # Discord app (slash commands / interactions)
+    DISCORD_APP_ID: str = ""
+    DISCORD_APP_PUBLIC_KEY: str = ""
+    DISCORD_BOT_TOKEN: str = ""
 
     # Google Sheets sync (A200_Voi Tổng Legal)
     GSHEET_A200_ID: str = ""  # Spreadsheet ID from the sheet URL

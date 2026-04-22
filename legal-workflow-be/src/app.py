@@ -126,6 +126,7 @@ def create_app() -> FastAPI:
     from src.modules.legal.router import router as legal_router
     from src.modules.manager_triage.router import router as manager_triage_router
     from src.modules.legal.kanban_router import router as kanban_router
+    from src.modules.discord.router import router as discord_router
 
     app.include_router(tst_router)
     app.include_router(tnt_router)
@@ -152,6 +153,7 @@ def create_app() -> FastAPI:
     app.include_router(manager_triage_router)
     app.include_router(kanban_router)
     app.include_router(wrp_router)
+    app.include_router(discord_router)
 
     # --- Serve FE static build (if available) ---
     fe_dist = os.environ.get("FE_DIST_PATH", "")
