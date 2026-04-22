@@ -22,6 +22,12 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Credentials — NEVER commit
+*-sa.json
+*service-account*.json
+*.pem
+*.key
+
 # Uploads
 uploads/*
 !uploads/.gitkeep

@@ -2,8 +2,8 @@
 
 > Project: **Legal**
 > Module: **LF410 — Quy trình Quản trị Công việc Phòng Pháp chế**
-> Version: **v1.1** (extends architecturepack_Legal_v7.md)
-> Date: **2026-04-14** (updated from v1.0 2026-04-13)
+> Version: **v1.5** (extends architecturepack_Legal_v7.md)
+> Date: **2026-04-22** (updated from v1.1 2026-04-14)
 > Source: `Voi_LF410.xlsx` (3 sheets: Quản trị công việc, Weekly Report, Phân công tự động)
 
 ---
@@ -35,6 +35,7 @@
 6. Feature & Layer
 7. Task Classification
 8. System Design Recommendations
+9. Action Items & Implementation Status
 
 ---
 
@@ -187,6 +188,10 @@ EMP --(1:N)--> WRP
 WRP --(1:N ref)--> TSI
 TSI --(N:1)--> PLG (urgency)
 TSI --(N:1)--> CLG (complexity)
+TSI --(N:1)--> VGT (quarterly alignment)
+Discord /nhap-task --(POST)--> /api/discord/interactions --> TSI (via _handle_nhap_task)
+TSI --(sync)--> GSheet NOWA200 (via SheetsService)
+VGT --(sync)--> GSheet VGT tab (via SheetsService)
 ```
 
 ---
@@ -244,15 +249,20 @@ LF410-TaskManagement (L1)  # Confirmed: "TaskManagement" (Decision Q1 — tránh
 +---------------------+
 |  LEGAL WORKFLOW     |
 +---------------------+
-| Dashboard           | (existing)
-| My Tasks            | (existing)
-| NOWA200 Queue       | NEW - LF411/LF412
-| Daily Review        | NEW - LF415 (Manager only)
-| Weekly Report       | NEW - LF416
-| Voi Tong            | NEW - LF418 (Manager only)
-| Assignment Rules    | NEW - ARL config
+| NOWA200 Queue       | DONE - LF411/LF412
+| Manager Triage      | DONE - LF412 (Manager only)
+| Daily Review        | DONE - LF415 (Manager only)
+| Weekly Report       | DONE - LF416
+| Voi Tong            | DONE - LF418 (Manager only)
+| Assignment Rules    | DONE - ARL config
++---------------------+
+| (hidden legacy)     |
+| Dashboard           | (ẩn khỏi sidebar — LF2 flows)
+| My Tasks            | (ẩn khỏi sidebar — LF2 flows)
 +---------------------+
 ```
+
+> **v1.5 note**: Dashboard và My Tasks đã ẩn khỏi sidebar. LF410 là UI chính. Design System (`DESIGN.md`) đã được tạo — tất cả màu sắc, font, spacing, component pattern đều phải tuân theo trước khi làm bất kỳ thay đổi UI nào.
 
 ## 3.2 NOWA200 Queue Page (LF411 + LF412)
 
@@ -457,51 +467,192 @@ quarterly_alignment(quarter):
 
 ## 6.1 Feature Map
 
-| Feature ID | Ten | Priority | Maps to TST |
-|-----------|------|----------|-------------|
-| F-LF411 | Tiep nhan & Ingest task | P0 | LF411 |
-| F-LF412A | Auto-Assignment Engine (ARL) | P0 | LF412 |
-| F-LF412B | Manual Assignment Override | P0 | LF412 |
-| F-LF413 | Task Execution tracking | P0 | LF413 |
-| F-LF414A | Status Update (Thu 2 & 4) | P0 | LF414 |
-| F-LF414B | Blocker Escalation | P1 | LF414 |
-| F-LF415A | Daily Review Dashboard | P1 | LF415 |
-| F-LF415B | Coordination Actions | P1 | LF415 |
-| F-LF416 | Weekly Report | P0 | LF416 |
-| F-LF417 | Done Checklist + Archive | P0 | LF417 |
-| F-LF418A | Monthly Review | P2 | LF418 |
-| F-LF418B | Quarterly Voi Tong Alignment | P2 | LF418 |
-| F-ARL-CRUD | Assignment Rules Config | P1 | (config) |
-| F-NOTIF | Discord Notification Webhook | P1 | cross-cutting |
+| Feature ID | Ten | Priority | Maps to TST | Status |
+|-----------|------|----------|-------------|--------|
+| F-LF411 | Tiep nhan & Ingest task | P0 | LF411 | **DONE** |
+| F-LF412A | Auto-Assignment Engine (ARL) | P0 | LF412 | **DONE** |
+| F-LF412B | Manual Assignment Override | P0 | LF412 | **DONE** |
+| F-LF413 | Task Execution tracking | P0 | LF413 | **DONE** |
+| F-LF414A | Status Update (Thu 2 & 4) | P0 | LF414 | **DONE** |
+| F-LF414B | Blocker Escalation | P1 | LF414 | **DONE** |
+| F-LF415A | Daily Review Dashboard | P1 | LF415 | **DONE** |
+| F-LF415B | Coordination Actions | P1 | LF415 | **DONE** |
+| F-LF416 | Weekly Report | P0 | LF416 | **DONE** |
+| F-LF417 | Done Checklist + Archive | P0 | LF417 | **DONE** |
+| F-LF418A | Monthly Review | P2 | LF418 | **DONE** |
+| F-LF418B | Quarterly Voi Tong Alignment | P2 | LF418 | **DONE** |
+| F-ARL-CRUD | Assignment Rules Config | P1 | (config) | **DONE** |
+| F-NOTIF | Discord Notification Webhook | P1 | cross-cutting | **DONE** |
+| F-DISCORD-BOT | Discord Slash Command Integration | P1 | cross-cutting | **DONE** (v1.5) |
+| F-SHEETS | Google Sheets Sync (NOWA200, VGT, KPI) | P2 | cross-cutting | **DONE** (v1.5) |
+| F-DESIGN | Design System (DESIGN.md + token-based CSS) | P1 | UI | **DONE** (v1.5) |
 
 ## 6.2 Layer Mapping
 
 | Layer | Components |
 |-------|------------|
-| **UI Layer (FE)** | NOWA200 Queue page, Task Detail Drawer, Daily Review, Weekly Report, ARL Config |
-| **API Layer (BE)** | /api/legal/tsi/*, /api/legal/weekly/*, /api/legal/arl/*, /api/legal/review/* |
-| **Service Layer** | AssignmentService (ARL matching), StatusUpdateService, WeeklyReportService, DailyReviewService, NotificationService, MonthlyReviewService, QuarterlyAlignmentService |
-| **Event Layer (TSEV)** | * LF410 DOC + VIET TSEV voi cac event_type moi (Section 1.3) |
-| **Entity Layer** | TSI (extend), ARL (new), WRP (new), PLG (new), CLG (new), VGT (new — Voi Tổng, Q5 closed: build trong LF410) |
-| **Integration Layer** | Discord Webhook (notif), Google Drive (links), future: Bot Legal |
+| **UI Layer (FE)** | NOWA200 Queue (List + Board), Task Detail Drawer, Manager Triage, Daily Review, Weekly Report, ARL Config, Voi Tổng. Design System: `legal-workflow-fe/DESIGN.md` |
+| **API Layer (BE)** | /api/legal/tsi/*, /api/legal/weekly/*, /api/legal/arl/*, /api/legal/review/*, /api/discord/* |
+| **Service Layer** | AssignmentService (ARL matching), StatusUpdateService, WeeklyReportService, DailyReviewService, NotificationService, MonthlyReviewService, QuarterlyAlignmentService, **SheetsService** (v1.5) |
+| **Event Layer (TSEV)** | LF410 DOC + VIET TSEV voi cac event_type moi (Section 1.3). Runtime: settings loaded qua `pydantic-settings`, KHÔNG dùng `os.getenv()` ở module import level |
+| **Entity Layer** | TSI (extend), ARL (new), WRP (new), PLG (new), CLG (new), VGT (new — Voi Tổng) |
+| **Integration Layer** | Discord Interactions Endpoint (Ed25519 verified, v1.5), Discord Webhook outbound (NotificationService), Google Sheets sync (SheetsService, v1.5), Google Drive (file links) |
 
 ## 6.3 API Endpoints moi
 
 | Method | Path | Feature | Mo ta |
 |--------|------|---------|-------|
-| POST | /api/legal/tsi/ingest | F-LF411 | Nhap task moi (LF411.2) |
+| POST | /api/legal/tsi/ingest | F-LF411 | Nhap task moi (LF411.2). Auth: Bearer token. Body: `IngestRequest` |
+| GET | /api/legal/tsi/list | F-LF411 | List LF410 tasks (chi task co urgency_level). Filters: status, urgency_level, legal_type, assigned_to |
 | POST | /api/legal/tsi/{id}/auto-assign | F-LF412A | Run ARL matching |
 | PUT | /api/legal/tsi/{id}/assignment | F-LF412B | Manual assign/override |
 | POST | /api/legal/tsi/{id}/status-update | F-LF414A | Cap nhat Hien trang |
 | POST | /api/legal/tsi/{id}/escalate | F-LF414B | Bao blocker |
+| POST | /api/legal/tsi/{id}/done | F-LF417 | Mark done + checklist |
 | GET | /api/legal/review/daily | F-LF415A | Dashboard UT1/Deadline/Workload |
 | POST | /api/legal/review/coordinate | F-LF415B | Dieu phoi (doi PIC, supporter, DDL) |
 | GET | /api/legal/weekly/draft?week={iso} | F-LF416 | Auto-populate WRP draft |
 | POST | /api/legal/weekly/{id}/submit | F-LF416 | Submit WRP |
-| POST | /api/legal/tsi/{id}/done | F-LF417 | Mark done + checklist |
 | GET | /api/legal/review/monthly?month={m} | F-LF418A | Monthly KPI |
 | GET | /api/legal/review/quarterly?q={q} | F-LF418B | Doi chieu Voi Tong |
 | CRUD | /api/legal/arl/* | F-ARL-CRUD | ARL management |
+| **POST** | **/api/discord/interactions** | **F-DISCORD-BOT** | **Discord interactions webhook — Ed25519 verified. Xu ly PING (type=1) va /nhap-task slash command (type=2). Tra ve type=5 (deferred), chay background task** (v1.5) |
+| **POST** | **/api/discord/register-commands** | **F-DISCORD-BOT** | **Admin: dang ky /nhap-task slash command. Goi 1 lan sau deploy. Can DISCORD_APP_ID + DISCORD_BOT_TOKEN** (v1.5) |
+
+### IngestRequest Schema (POST /api/legal/tsi/ingest)
+
+```python
+class IngestRequest(BaseModel):
+    title: str                          # required, min_length=1
+    legal_type: str                     # required: A_ASSET | E_ENTITY | L_LABOR
+    request_channel: str                # required: DISCORD | ZALO | EMAIL | MEETING | IN_PERSON | AUTO
+    urgency_level: Optional[str]        # UT1 | UT2 | UT3
+    complexity_level: Optional[str]     # L1 | L2 | L3 | L4
+    description: Optional[str]
+    goal: Optional[str]
+    tst_id: Optional[str]              # default: TST-100
+    requested_by: Optional[str]         # emp_id (default: user từ JWT)
+    requested_by_external: Optional[str]
+    due_date: Optional[str]             # ISO date: YYYY-MM-DD
+    drive_link: Optional[str]
+    country: Optional[str]              # ISO: VN | US | SG | JP | KR | CROSS_BORDER
+    source: Optional[str]               # HUMAN | BOT_DISCORD
+```
+
+### Auth endpoint (lưu ý v1.5)
+
+```
+POST /api/auth/login
+Body: { "email": "trungnv1@apero.vn", "password": "..." }
+```
+
+> **Quan trọng**: Login yêu cầu field `email`, KHÔNG phải `emp_code`. pydantic-settings load .env vào `settings` object — code PHẢI dùng `settings.FIELD_NAME` tại runtime, không dùng `os.getenv()` tại import time.
+
+## 6.4 Discord Bot Integration Architecture (v1.5)
+
+### Tổng quan flow
+
+```
+User gõ /nhap-task trong Discord
+  │
+  ├── Discord gửi POST /api/discord/interactions
+  │     Headers: X-Signature-Ed25519, X-Signature-Timestamp
+  │     Body: JSON interaction payload
+  │
+  ├── _verify_signature() — Ed25519 verify với DISCORD_APP_PUBLIC_KEY
+  │     Dev mode (key rỗng): skip verify (KHÔNG dùng ở production)
+  │
+  ├── PING (type=1) → return {"type": 1}
+  │
+  └── APPLICATION_COMMAND (type=2), name="nhap-task"
+        ├── Trả về {"type": 5} ngay (deferred — Discord hiển thị "thinking...")
+        └── BackgroundTask: _handle_nhap_task(interaction)
+              ├── 1. Extract options từ interaction.data.options
+              ├── 2. Tạo TSI (status=NOT_START, request_channel=DISCORD)
+              ├── 3. Tạo TSEV: REQUEST_RECEIVED + TASK_INGESTED
+              ├── 4. ARL matching → Suggestion(pic_id, sla_hours, rule_code)
+              ├── 5. NotificationService.notify_task_created() → Discord webhook
+              ├── 6. SheetsService.sync_task_queue(db) → NOWA200 tab Google Sheet
+              └── 7. PATCH followup embed → Discord channel với kết quả đầy đủ
+```
+
+### Slash command schema (/nhap-task)
+
+| Option | Type | Required | Choices |
+|--------|------|----------|---------|
+| title | STRING | Y | — (free text) |
+| legal_type | STRING | Y | A_ASSET, E_ENTITY, L_LABOR |
+| urgency | STRING | Y | UT1, UT2, UT3 |
+| complexity | STRING | N | L1, L2, L3, L4 (default: L3) |
+| description | STRING | N | — (free text) |
+| due_date | STRING | N | YYYY-MM-DD |
+| country | STRING | N | VN, US, SG, CROSS |
+
+### Slash command registration
+
+Gọi `POST /api/discord/register-commands` **một lần sau khi deploy lên production** (GCP VM `lww.mikai.tech`).
+
+> **Known limitation**: Discord Bot API (api.discord.com) bị chặn bởi Cloudflare từ:
+> - IP Việt Nam (mọi ISP: Viettel, Mobifone, VNPT)
+> - IP GitHub Actions (Azure datacenter)
+>
+> **Giải pháp duy nhất**: Deploy BE lên GCP trước, sau đó gọi endpoint từ server GCP (IP không bị chặn).
+
+### Interactions Endpoint URL (Discord Developer Portal)
+
+```
+General Information → Interactions Endpoint URL:
+  Production: https://lww.mikai.tech/api/discord/interactions
+  Dev tunnel:  https://{cloudflare-tunnel}.trycloudflare.com/api/discord/interactions
+```
+
+Khi verify endpoint, Discord gửi 2 request:
+1. PING với **valid** signature → server phải trả `{"type": 1}` (200)
+2. PING với **invalid** signature → server phải trả 401
+
+Server chạy dev mode (DISCORD_APP_PUBLIC_KEY rỗng) sẽ FAIL bước 2 (chấp nhận cả invalid sig). Phải set key thật để verify thành công.
+
+### .env keys cần thiết
+
+| Key | Mô tả |
+|-----|-------|
+| `DISCORD_APP_ID` | Application ID từ Developer Portal → General Information |
+| `DISCORD_APP_PUBLIC_KEY` | Public Key từ Developer Portal → General Information |
+| `DISCORD_BOT_TOKEN` | Bot → Reset Token (prefix `MTQ...`) |
+| `DISCORD_WEBHOOK_URL` | Text channel → Integrations → Webhooks → Copy URL |
+
+## 6.5 Google Sheets Sync Architecture (SheetsService — v1.5)
+
+### Tổng quan
+
+`SheetsService` (`src/modules/legal/sheets_service.py`) đồng bộ dữ liệu LWW lên Google Sheet `A200_Voi Tổng Legal` (ID trong `GSHEET_A200_ID`).
+
+### 3 sync methods
+
+| Method | Tab | Trigger | Nội dung |
+|--------|-----|---------|---------|
+| `sync_task_queue(db)` | `GSHEET_TAB_QUEUE` | Sau mỗi /nhap-task, hoặc manual | Toàn bộ TSI queue: Mã, Tiêu đề, Type, UT, L, PIC, DDL, Status, Channel, Cập nhật |
+| `sync_vgt_goals(db)` | `GSHEET_TAB_VGT` | Manual / monthly trigger | VGT goals: Code, Goal, Status, Quarter, Created |
+| `sync_monthly_kpi(db, month)` | `GSHEET_TAB_KPI` | Manual / cuối tháng | KPI tháng: Tạo mới, Hoàn thành, Đang xử lý, Hủy, Chưa bắt đầu, Tỷ lệ HT (%). Idempotent: xóa row cũ cùng tháng trước khi append |
+| `sync_all(db)` | (cả 3) | Admin endpoint | Gọi cả 3 method trên, trả combined result |
+
+### .env keys cần thiết
+
+| Key | Mô tả |
+|-----|-------|
+| `GSHEET_A200_ID` | Spreadsheet ID (từ URL Google Sheet) |
+| `GSHEET_TAB_QUEUE` | Tên tab queue (VD: "NOWA200") |
+| `GSHEET_TAB_VGT` | Tên tab VGT |
+| `GSHEET_TAB_KPI` | Tên tab KPI |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Absolute path đến service account JSON file |
+
+### Implementation notes
+
+- Lazy import: `gspread` chỉ load khi `GSHEET_A200_ID` có giá trị
+- `_build_client()` dùng `settings.GOOGLE_APPLICATION_CREDENTIALS` (KHÔNG `os.getenv()`)
+- Scopes: `spreadsheets.google.com/feeds` + `googleapis.com/auth/drive`
+- `_get_or_create_tab()`: tạo worksheet mới nếu tab chưa tồn tại (500 rows × 20 cols)
+- Nếu `GSHEET_A200_ID` không set: log warning, skip sync, không raise error
 
 ---
 
@@ -548,6 +699,7 @@ quarterly_alignment(quarter):
    - Discord Webhook cho: task moi, assignment, blocker, escalation, deadline
    - Fallback: email neu Discord fail
    - Rate-limit: gom notification thanh digest neu > 10/gio cho 1 user
+   - **v1.5 critical fix**: `_webhook_url()` function goi `settings.DISCORD_WEBHOOK_URL` tai runtime — KHONG dung `os.getenv()` o module import level (pydantic-settings KHONG populate `os.environ`, nen `os.getenv()` tai import tra ve None)
 
    **2a. SLA Breach Escalation Path (policy only - khong can API moi):**
 
@@ -626,19 +778,23 @@ quarterly_alignment(quarter):
 
 ---
 
-# 9. Action Items -- Next Steps
+# 9. Action Items & Implementation Status
 
 > **LF410 la TASK LOAI C** -> Can bao **POSUP + ARCH** duyet Architecture Pack truoc khi thuc thi.
 
 - [x] **[POSUP]** Duyet Section 1 (Entity changes) + Section 2 (Process) + Section 7 (Classification) — **DONE 2026-04-14**
 - [x] **[ARCH]** Duyet Section 1.3 (TSEV event_type mo rong) + Section 5 (Complex Logic) + Section 8 (Integration voi v7) — **DONE 2026-04-14**
 - [x] Import ~~38~~ 32 ARL rules tu sheet `Phan cong tu dong` -> seed ARL table (CSV import tool) — **DONE (D4: 32 rules)**
-- [x] Confirm ten TST Level-1: ~~`Management`~~ → `TaskManagement` (tranh trung FPA) — **DONE (Q1)**
-- [x] Confirm flag `BOT_DISCORD` source cho LF411 (MVP 1 co enable bot khong?) — **DONE (Q2: Enable)**
+- [x] Confirm ten TST Level-1: ~~`Management`~~ → `TaskManagement` — **DONE (Q1)**
+- [x] Confirm flag `BOT_DISCORD` source cho LF411 — **DONE (Q2: Enable)**
 - [x] Thiet ke cron scheduler (Section 8.1) — **DONE (Q3: APScheduler tu host tren Docker Compose)**
-- [x] Thiet ke migration script cho TSI extended schema (backward-compatible) — **DONE (Phase 1)**
+- [x] Thiet ke migration script cho TSI extended schema — **DONE (Phase 1)**
+- [x] Discord Interactions Endpoint — Ed25519 verify + PING handler + /nhap-task background flow — **DONE (v1.5, 2026-04-22)**
+- [x] SheetsService — sync NOWA200 queue + VGT goals + Monthly KPI — **DONE (v1.5, 2026-04-22)**
+- [x] Design System — DESIGN.md + token-based CSS + 4 UI bugs fixed — **DONE (v1.5, 2026-04-21)**
+- [ ] Deploy len GCP (`lww.mikai.tech`) va goi `POST /api/discord/register-commands` de dang ky /nhap-task slash command — **PENDING** (can GCP deploy; khong lam duoc tu Vietnam IP)
 
-### Implementation Status (v1.1 — 2026-04-14)
+### Implementation Status (v1.5 — 2026-04-22)
 
 | Phase | Status | LOC | Tests |
 |-------|--------|-----|-------|
@@ -646,15 +802,19 @@ quarterly_alignment(quarter):
 | Phase 2 — Core Workflow (AssignmentService, StatusUpdateService, 6 APIs) | **DONE** | ~1,500 | 18 |
 | Phase 3 — Management (WeeklyReport, DailyReview, Notification, Scheduler) | **DONE** | ~3,000 | 66 |
 | Phase 4 — Strategic (MonthlyReview, QuarterlyAlignment, VGT entity) | **DONE** | ~2,000 | 120 |
-| **Total** | **ALL DONE** | **~10,000** | **449** |
+| Phase 5 — Design System (DESIGN.md, NOWA200 UI, 4 bug fixes) | **DONE** | ~800 | — |
+| Phase 6 — Discord Bot Integration (interactions endpoint, slash command, SheetsService) | **DONE** | ~600 | — |
+| **Total** | **ALL DONE** | **~11,400** | **449+** |
 
-Branch: `feature/LF410-phase1-foundation` — 5 commits, 63 new files, 10,327 lines added.
+**Pending (không block production)**:
+- Slash command `/nhap-task` chưa registered → cần deploy lên GCP trước (Vietnam IP bị block)
+- Sau deploy: `curl -X POST https://lww.mikai.tech/api/discord/register-commands`
 
 ---
 
-**End of Architecture Pack -- LF410 v1.1 -- 2026-04-14**
+**End of Architecture Pack -- LF410 v1.5 -- 2026-04-22**
 
-### Changelog v1.0 → v1.1
+### Changelog v1.0 → v1.1 (2026-04-14)
 
 | # | Section | Change | Decision |
 |---|---------|--------|----------|
@@ -672,3 +832,19 @@ Branch: `feature/LF410-phase1-foundation` — 5 commits, 63 new files, 10,327 li
 | 12 | §8.3 TST L1 | Management → TaskManagement | Q1 |
 | 13 | §8.5 Voi Tong | VGT fully implemented with CRUD + alignment scoring | Q5 |
 | 14 | §9 Action Items | All 7 items DONE + Implementation Status table | All |
+
+### Changelog v1.1 → v1.5 (2026-04-22)
+
+| # | Section | Change | Ghi chú |
+|---|---------|--------|---------|
+| 1 | Header | Version v1.1 → v1.5, date 2026-04-22 | — |
+| 2 | §1.5 Relationship Map | Thêm Discord → TSI link, TSI → GSheet link, VGT → GSheet link | v1.5 |
+| 3 | §3.1 Navigation | Cập nhật sidebar: Dashboard/My Tasks đã ẩn; thêm note Design System | v1.5 |
+| 4 | §6.1 Feature Map | Thêm F-DISCORD-BOT, F-SHEETS, F-DESIGN; thêm cột Status cho tất cả feature | v1.5 |
+| 5 | §6.2 Layer Mapping | Update API Layer (+ /api/discord/*), Service Layer (+ SheetsService), Integration Layer (Discord Bot + Sheets), Event Layer (pydantic-settings note) | v1.5 |
+| 6 | §6.3 API Endpoints | Thêm GET /api/legal/tsi/list, POST /api/discord/interactions, POST /api/discord/register-commands; thêm IngestRequest schema; thêm Auth note (email field) | v1.5 |
+| 7 | §6.4 Discord Bot Integration Architecture | **Section mới**: flow chart đầy đủ Discord → TSI → ARL → Sheets → followup embed; slash command schema; registration procedure; known limitation Vietnam IP block; .env keys | v1.5 |
+| 8 | §6.5 Google Sheets Sync Architecture | **Section mới**: SheetsService 3 methods; .env keys; implementation notes (lazy import, skip nếu không config) | v1.5 |
+| 9 | §8.1 Notification Hub | Thêm critical fix note: `_webhook_url()` pattern thay vì `os.getenv()` tại import | v1.5 |
+| 10 | §9 Action Items | Thêm 3 item mới (Discord, Sheets, Design System); 1 item PENDING (slash command registration cần GCP deploy) | v1.5 |
+| 11 | §9 Implementation Status | Thêm Phase 5 (Design System) và Phase 6 (Discord + Sheets); cập nhật Total LOC ~11,400 | v1.5 |
