@@ -37,7 +37,7 @@ export function ReviewTaskPanel({ testId, title, tasks: rawTasks, showDateCountd
               <tr key={task.tsi_id} className="border-b border-gray-100">
                 <td className="py-1 px-2 font-mono text-xs">{task.task_code_display}</td>
                 <td className="py-1 px-2">{truncate(task.title, 50)}</td>
-                <td className="py-1 px-2">{task.pic_name || '—'}</td>
+                <td className="py-1 px-2">{task.pic_name || task.assigned_to || '—'}</td>
                 <td className="py-1 px-2">
                   {showDateCountdown && task.due_date ? (
                     <DateCountdown dueDate={task.due_date} />

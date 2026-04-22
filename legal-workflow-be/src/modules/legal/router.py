@@ -26,6 +26,7 @@ from src.modules.legal.daily_review_service import daily_review_service
 from src.modules.legal.monthly_review_service import monthly_review_service
 from src.modules.legal.quarterly_alignment_service import quarterly_alignment_service
 from src.modules.legal.notification_service import notification_service
+from src.modules.emp.repository import emp_repository
 
 router = APIRouter(prefix="/api/legal", tags=["LF410 Work Management"])
 
@@ -243,10 +244,13 @@ async def auto_assign_task(tsi_id: str, user: dict = Depends(get_current_user)):
             assigned_by=user.get("emp_code", "SYSTEM"),
         )
 
+        pic_code = updated_tsi.assigned_to or "unassigned"
+        pic_emp = emp_repository.get_by_code(pic_code) if updated_tsi.assigned_to else None
         notification_service.notify_assignment(
             tsi_id=tsi_id,
             title=updated_tsi.title or tsi_id,
-            pic_id=updated_tsi.assigned_to or "unassigned",
+            pic_id=pic_code,
+            pic_name=pic_emp.emp_name if pic_emp else None,
         )
 
         return send_success(

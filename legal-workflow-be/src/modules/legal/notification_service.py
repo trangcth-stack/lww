@@ -53,7 +53,12 @@ class NotificationService:
         self._send_or_buffer(message, "New Task Ingested", COLOR_DEFAULT)
 
     def notify_assignment(
-        self, tsi_id: str, title: str, pic_id: str, rule_code: Optional[str] = None
+        self,
+        tsi_id: str,
+        title: str,
+        pic_id: str,
+        pic_name: Optional[str] = None,
+        rule_code: Optional[str] = None,
     ):
         """Notify: task assigned."""
         if not _webhook_url():
@@ -61,11 +66,12 @@ class NotificationService:
             return
 
         rule_info = f" (via {rule_code})" if rule_code else ""
+        pic_display = f"{pic_name} ({pic_id})" if pic_name else pic_id
         message = (
             f"**Task Assigned**\n"
             f"Task ID: `{tsi_id}`\n"
             f"Title: {title}\n"
-            f"Assigned To: `{pic_id}`{rule_info}"
+            f"Assigned To: {pic_display}{rule_info}"
         )
         self._send_or_buffer(message, "Task Assignment", COLOR_ASSIGNMENT)
 
