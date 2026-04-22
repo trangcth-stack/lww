@@ -32,6 +32,11 @@ def create_app() -> FastAPI:
     # --- Startup: init DB + seed data ---
     @app.on_event("startup")
     async def startup():
+        _DEV_SECRET = "legal-workflow-dev-secret-key-change-in-production"
+        assert settings.JWT_SECRET_KEY != _DEV_SECRET, (
+            "JWT_SECRET_KEY is still the insecure default. Set JWT_SECRET_KEY in .env before deploying."
+        )
+
         from src.config.database import init_db, table_has_data
         init_db()
 
