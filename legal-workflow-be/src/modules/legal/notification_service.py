@@ -1,7 +1,6 @@
 """NotificationService — Discord webhook notifications with rate limiting."""
 
 import json
-import os
 import logging
 import urllib.request
 import urllib.error
@@ -9,10 +8,13 @@ from datetime import datetime, timedelta
 from typing import Optional
 from collections import deque
 
+from src.config.settings import settings
+
 logger = logging.getLogger(__name__)
 
-# Discord webhook URL from env (optional — gracefully no-op if not set)
-DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
+
+def _webhook_url() -> str:
+    return settings.DISCORD_WEBHOOK_URL or ""
 
 # Color codes for Discord embeds
 COLOR_BLOCKER = 0xe74c3c  # red
@@ -36,7 +38,7 @@ class NotificationService:
         self, tsi_id: str, title: str, legal_type: str, urgency: str, channel: str
     ):
         """Notify: new task ingested."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -54,7 +56,7 @@ class NotificationService:
         self, tsi_id: str, title: str, pic_id: str, rule_code: Optional[str] = None
     ):
         """Notify: task assigned."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -71,7 +73,7 @@ class NotificationService:
         self, tsi_id: str, title: str, description: str, reported_by: str
     ):
         """Notify: blocker reported."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -88,7 +90,7 @@ class NotificationService:
         self, tsi_id: str, title: str, description: str, escalate_to: str
     ):
         """Notify: task escalated."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -105,7 +107,7 @@ class NotificationService:
         self, tsi_id: str, title: str, due_date: str, days_remaining: int
     ):
         """Notify: deadline approaching."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -122,7 +124,7 @@ class NotificationService:
         self, r03_count: int, total_count: int, ratio: float
     ):
         """Notify: ARL R03 fallback threshold exceeded (AP §1.4.1 Governance, §8.1 item 2b)."""
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
             return
 
@@ -153,13 +155,14 @@ class NotificationService:
         """
         Actually send Discord webhook. Returns True if sent, False if failed/not configured.
         """
-        if not DISCORD_WEBHOOK_URL:
+        url = _webhook_url()
+        if not url:
             return False
 
         try:
             payload = json.dumps({"embeds": [embed]}).encode("utf-8")
             req = urllib.request.Request(
-                DISCORD_WEBHOOK_URL,
+                url,
                 data=payload,
                 headers={
                     "Content-Type": "application/json",
@@ -204,7 +207,7 @@ class NotificationService:
             logger.info("No pending digest messages")
             return False
 
-        if not DISCORD_WEBHOOK_URL:
+        if not _webhook_url():
             logger.warning("DISCORD_WEBHOOK_URL not set; digest skipped")
             return False
 

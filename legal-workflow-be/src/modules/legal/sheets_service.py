@@ -1,9 +1,10 @@
 """SheetsService — sync LWW data to Google Sheets (A200_Voi Tổng Legal)."""
 
 import logging
-import os
 from datetime import datetime, date
 from typing import Optional
+
+from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,8 @@ def _get_gspread():
 def _build_client():
     """Build an authenticated gspread client using the service account credentials."""
     gspread = _get_gspread()
-    creds_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+    creds_path = settings.GOOGLE_APPLICATION_CREDENTIALS
+    import os
     if not creds_path or not os.path.isfile(creds_path):
         raise RuntimeError(
             "GOOGLE_APPLICATION_CREDENTIALS not set or file not found. "
