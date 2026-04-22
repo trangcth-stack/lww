@@ -152,8 +152,13 @@ def _handle_nhap_task(interaction: dict) -> None:
             ))
 
         # --- 4. ARL matching ---
+        from src.modules.emp.repository import emp_repository
         suggestion = assignment_service.suggest_assignment(tsi=tsi, country=country)
-        pic_display = suggestion.pic_id if suggestion else "Chưa phân công"
+        if suggestion and suggestion.pic_id:
+            pic_emp = emp_repository.get_by_code(suggestion.pic_id)
+            pic_display = f"{pic_emp.emp_name} ({suggestion.pic_id})" if pic_emp else suggestion.pic_id
+        else:
+            pic_display = "Chưa phân công"
         sla_display = f"{suggestion.sla_hours}h" if suggestion and suggestion.sla_hours else "—"
         rule_display = suggestion.matched_rule_code if suggestion else "—"
 
