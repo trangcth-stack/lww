@@ -247,8 +247,11 @@ async def discord_interactions(request: Request, background_tasks: BackgroundTas
         command = interaction.get("data", {}).get("name", "")
         if command == "nhap-task":
             background_tasks.add_task(_handle_nhap_task, interaction)
-            # Deferred channel message — Discord shows "{bot} is thinking..."
-            return JSONResponse({"type": 5})
+            # Immediate ACK — avoids PATCH followup (Discord API blocked from VN IP)
+            return JSONResponse({
+                "type": 4,
+                "data": {"content": "⏳ Đang nhập task vào LWW... Bot sẽ gửi thông báo khi xong."},
+            })
 
         logger.warning("[discord] Unknown command: %s", command)
 

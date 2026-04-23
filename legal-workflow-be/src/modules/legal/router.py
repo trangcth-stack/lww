@@ -499,6 +499,18 @@ async def mark_task_done(
             )
             tsev_repository.create(tsev_done)
 
+            # Notify via Discord webhook
+            pic_emp = emp_repository.get_by_code(tsi.assigned_to) if tsi.assigned_to else None
+            notification_service.notify_task_done(
+                tsi_id=tsi_id,
+                title=tsi.title or tsi_id,
+                pic_id=tsi.assigned_to or "—",
+                pic_name=pic_emp.emp_name if pic_emp else None,
+                task_code=tsi.task_code_display,
+                legal_type=tsi.legal_type.value if tsi.legal_type else None,
+                drive_link=req.drive_link,
+            )
+
         # Return updated TSI
         updated_tsi = tsi_repository.get_by_id(tsi_id)
         return send_success(

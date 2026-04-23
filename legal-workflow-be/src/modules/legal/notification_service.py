@@ -126,6 +126,34 @@ class NotificationService:
         )
         self._send_or_buffer(message, "Deadline Alert", COLOR_DEADLINE)
 
+    def notify_task_done(
+        self,
+        tsi_id: str,
+        title: str,
+        pic_id: str,
+        pic_name: Optional[str] = None,
+        task_code: Optional[str] = None,
+        legal_type: Optional[str] = None,
+        drive_link: Optional[str] = None,
+    ):
+        """Notify: task completed — sent when Manager approves done checklist."""
+        if not _webhook_url():
+            logger.warning("DISCORD_WEBHOOK_URL not set; notification skipped")
+            return
+
+        code_display = task_code or tsi_id
+        pic_display = f"{pic_name} ({pic_id})" if pic_name else pic_id
+        type_display = {"A_ASSET": "IP / Tài sản", "E_ENTITY": "Pháp nhân", "L_LABOR": "Lao động"}.get(legal_type or "", legal_type or "")
+        drive_info = f"\nFile: {drive_link}" if drive_link else ""
+        message = (
+            f"**Task Hoàn Thành** ✅\n"
+            f"Mã: `{code_display}`\n"
+            f"Tiêu đề: {title}\n"
+            f"Loại: {type_display}\n"
+            f"PIC: {pic_display}{drive_info}"
+        )
+        self._send_or_buffer(message, f"✅ Done: {code_display}", COLOR_ASSIGNMENT)
+
     def notify_r03_threshold(
         self, r03_count: int, total_count: int, ratio: float
     ):
