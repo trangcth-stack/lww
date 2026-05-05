@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:tm": "vitest run src/__tests__/tm-auto-approve.test.ts",
+    "test:watch": "vitest watch src/__tests__/tm-auto-approve.test.ts"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.4",

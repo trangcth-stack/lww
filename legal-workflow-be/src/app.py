@@ -101,6 +101,7 @@ def create_app() -> FastAPI:
     from src.modules.ai_review.router import router as ai_review_router
     from src.modules.sec.router import router as sec_router
     from src.modules.notification.router import router as notify_router
+    from src.modules.trademark.router import router as trademark_router
 
     app.include_router(tst_router)
     app.include_router(tnt_router)
@@ -119,6 +120,7 @@ def create_app() -> FastAPI:
     app.include_router(ai_review_router)
     app.include_router(sec_router)
     app.include_router(notify_router)
+    app.include_router(trademark_router)
 
     return app
 

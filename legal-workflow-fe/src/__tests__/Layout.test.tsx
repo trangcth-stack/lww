@@ -36,10 +36,10 @@ describe('Sidebar', () => {
   })
 
   it('has correct route paths', () => {
-    expect(menuItems[0].path).toBe('/legal')
-    expect(menuItems[1].path).toBe('/legal/tasks')
-    expect(menuItems[3].path).toBe('/legal/config/tst')
-    expect(menuItems[5].path).toBe('/legal/reports/sla')
+    expect(menuItems[0].to).toBe('/legal')
+    expect(menuItems[1].to).toBe('/legal/tasks')
+    expect(menuItems[3].to).toBe('/legal/config/tst')
+    expect(menuItems[5].to).toBe('/legal/reports/sla')
   })
 
   it('renders Legal Workflow title', () => {
