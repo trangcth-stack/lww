@@ -17,6 +17,7 @@ import { WeeklyReportPage } from './pages/legal/WeeklyReportPage'
 import { VoiTongPage } from './pages/legal/VoiTongPage'
 import { ARLConfigPage } from './pages/legal/ARLConfigPage'
 import { ManagerTriagePage } from './pages/legal/ManagerTriagePage'
+import { PolicyPreviewPage } from './pages/PolicyPreviewPage'
 import { useAuthStore } from './stores/auth.store'
 
 function App() {
@@ -45,6 +46,7 @@ function App() {
               <Route path="reports/sla" element={<SLAReportPage />} />
               <Route path="reports/workload" element={<WorkloadReportPage />} />
               <Route path="settings" element={<div>Settings</div>} />
+              <Route path="policy-preview" element={<PolicyPreviewPage />} />
               {/* LF410 Routes */}
               <Route path="queue" element={<QueuePage />} />
               <Route path="daily-review" element={<DailyReviewPage />} />
